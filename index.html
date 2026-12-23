@@ -1,1034 +1,562 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Multiverse Credit Desk</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="A wholesale credit portfolio monitor for 16 corporates and financial institutions across India and APAC: internal grades, sovereign caps, early-warning flags and macro stress testing.">
+<meta name="claude:search" content="Credit monitor for 24 listed companies and lenders across India, Australia, Singapore and Indonesia. Shows published agency ratings, reported leverage against agency downgrade triggers, lender asset quality and capital, three-year financials, cash and debt maturities, and a dated log of rating actions, each with a source link.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Published credit ratings, reported leverage and agency downgrade triggers for 24 issuers across India and APAC. Every figure is dated and sourced.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
 <style>
-html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}
-
-/* Layout: a credit officer's desk — summary strip, then the book, then what could go wrong (watchlist, stress), then the record (actions, method, sources). */
-:root{
-  --bg:#F3F5F8; --surface:#FFFFFF; --sunk:#EAEEF3; --ink:#14202C; --muted:#5A6774; --line:#D9DFE6;
-  --accent:#1D4ED8; --accent-soft:rgba(29,78,216,.10);
-  --good:#1D7F49; --good-soft:rgba(29,127,73,.12);
-  --warn:#A9690F; --warn-soft:rgba(201,128,20,.15);
-  --bad:#B42F28; --bad-soft:rgba(180,47,40,.12);
-  --ig:#1D4ED8; --hy:#9A5A0A;
-  --f-display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
-  --f-body:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-  --r:6px;
-}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#0D1217; --surface:#141B22; --sunk:#1A232C; --ink:#E5EAF0; --muted:#94A1AE; --line:#26313C;
-  --accent:#7EA2FF; --accent-soft:rgba(126,162,255,.14);
-  --good:#4FC283; --good-soft:rgba(79,194,131,.14);
-  --warn:#E7AA45; --warn-soft:rgba(231,170,69,.15);
-  --bad:#F06A61; --bad-soft:rgba(240,106,97,.15);
-  --ig:#7EA2FF; --hy:#E7AA45; color-scheme:dark }}
-:root[data-theme="dark"]{
-  --bg:#0D1217; --surface:#141B22; --sunk:#1A232C; --ink:#E5EAF0; --muted:#94A1AE; --line:#26313C;
-  --accent:#7EA2FF; --accent-soft:rgba(126,162,255,.14);
-  --good:#4FC283; --good-soft:rgba(79,194,131,.14);
-  --warn:#E7AA45; --warn-soft:rgba(231,170,69,.15);
-  --bad:#F06A61; --bad-soft:rgba(240,106,97,.15);
-  --ig:#7EA2FF; --hy:#E7AA45; color-scheme:dark }
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
-a{color:var(--accent)}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance}
-h2{font-size:22px;font-weight:600;letter-spacing:.01em}
-h3{font-size:16px;font-weight:600}
-.eyebrow{font-family:var(--f-display);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.muted{color:var(--muted)}
-/* header */
-header.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
-.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
-.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
-.brand h1{font-size:20px;font-weight:700;letter-spacing:.02em}
-.brand .asof{font-size:12px;color:var(--muted)}
-nav.jump{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
-nav.jump a{font-family:var(--f-display);font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;padding:4px 8px;border-radius:4px}
-nav.jump a:hover,nav.jump a:focus-visible{color:var(--ink);background:var(--sunk);outline:none}
-.hero{padding-block:24px 8px}
-.hero p{max-width:72ch;margin:6px 0 0;color:var(--muted)}
-.stressbar{display:none;margin-top:12px;padding:8px 12px;border-radius:var(--r);background:var(--warn-soft);color:var(--ink);font-size:13px;align-items:center;gap:10px;flex-wrap:wrap}
-.stressbar.on{display:flex}
-.stressbar button{margin-left:auto}
-/* sections */
-section{padding-block:22px}
-.sechead{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.sechead p{margin:0;color:var(--muted);max-width:70ch}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
-/* KPI */
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:16px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
-.kpi .k{font-size:12px;color:var(--muted)}
-.kpi .v{font-family:var(--f-mono);font-size:24px;font-weight:500;margin-top:2px;white-space:nowrap}
-.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
-.kpi .v .arrow{font-size:14px;color:var(--muted);margin:0 4px}
-.kpi .v .worse{color:var(--bad)}
-@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:last-child{grid-column:1/-1}}
-/* chips & pills */
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 10px;border-radius:999px;cursor:pointer}
-.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.chip:focus-visible,button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.st-green{color:var(--good);background:var(--good-soft)}
-.st-amber{color:var(--warn);background:var(--warn-soft)}
-.st-red{color:var(--bad);background:var(--bad-soft)}
-.grade{display:inline-block;min-width:44px;text-align:center;font-family:var(--f-mono);font-weight:500;font-size:13px;padding:1px 6px;border-radius:4px;border:1px solid}
-.g-ig{color:var(--ig);border-color:var(--ig);background:var(--accent-soft)}
-.g-hy{color:var(--hy);border-color:var(--hy);background:var(--warn-soft)}
-.mv{font-family:var(--f-mono);font-size:12px;margin-left:6px}
-.mv.down{color:var(--bad)} .mv.up{color:var(--good)}
-/* table */
-.tablewrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;min-width:860px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{font:600 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--sunk);white-space:nowrap}
-th button{all:unset;cursor:pointer}
-th button:focus-visible{outline:2px solid var(--accent)}
-td.r,th.r{text-align:right}
-tbody tr.row{cursor:pointer}
-tbody tr.row:hover{background:var(--sunk)}
-tbody tr.open{background:var(--accent-soft)}
-.bname{font-weight:600}
-.bsec{font-size:12px;color:var(--muted)}
-.tag{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-tr.detail td{background:var(--sunk);padding:0}
-.det{padding:16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
-@media (max-width:820px){.det{grid-template-columns:1fr;position:sticky;left:0;width:min(100%,calc(100vw - 34px));box-sizing:border-box}}
-.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.m{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;min-width:0}
-.m .k{font-size:11px;color:var(--muted)}
-.m .v{font-family:var(--f-mono);font-size:16px}
-.build{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
-.build li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;font-size:13px}
-.build li b{font-weight:600}
-@media (max-width:520px){.build li{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.flags{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
-.flags li{display:flex;gap:8px;font-size:13px;align-items:flex-start}
-.dot{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px}
-.d-red{background:var(--bad)} .d-amber{background:var(--warn)} .d-info{background:var(--muted)} .d-green{background:var(--good)}
-.bars{display:grid;gap:5px;margin-top:8px}
-.bar{display:grid;grid-template-columns:120px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:12px}
-.bar .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
-.bar .fill{height:100%;background:var(--accent)}
-.srcs{font-size:12px;margin-top:10px}
-.srcs a{display:inline-block;margin-right:10px}
-/* watchlist */
-.watch{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.wcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;border-left:4px solid var(--line);min-width:0}
-.wcard.red{border-left-color:var(--bad)} .wcard.amber{border-left-color:var(--warn)}
-.wcard header{display:flex;justify-content:space-between;gap:8px;align-items:center}
-/* charts */
-.chart{padding:14px 14px 6px;overflow-x:auto}
-.chart svg{display:block;width:100%;height:auto;min-width:560px}
-.c-axis{stroke:var(--line)} .c-grid{stroke:var(--line);stroke-dasharray:2 3}
-.c-txt{fill:var(--ink);font-family:var(--f-body);font-size:12px}
-.c-mut{fill:var(--muted);font-family:var(--f-body);font-size:11px}
-.c-num{fill:var(--ink);font-family:var(--f-mono);font-size:11px}
-.c-bar{fill:var(--muted);opacity:.55} .c-bar.hot{fill:var(--warn);opacity:.9} .c-bar.red{fill:var(--bad);opacity:.9}
-.c-trig{stroke:var(--ink);stroke-width:2}
-.c-st{fill:none;stroke:var(--bad);stroke-width:2}
-.c-base{fill:var(--accent)} .c-stress{fill:var(--bad);opacity:.85}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:0 14px 12px}
-.legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
-/* stress */
-.stress{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px}
-@media (max-width:900px){.stress{grid-template-columns:1fr}}
-.ctrl{padding:14px}
-.slider{margin-top:14px}
-.slider label{display:flex;justify-content:space-between;font-size:13px;font-weight:500}
-.slider input{width:100%;accent-color:var(--accent)}
-.slider .hint{font-size:11px;color:var(--muted)}
-.btn{font:600 13px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r);padding:6px 10px;cursor:pointer}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-:root[data-theme="dark"] .btn.primary{color:#0D1217}
-.sres{padding:14px;min-width:0}
-.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.mig{margin-top:12px}
-.mig table{min-width:520px}
-.mig td,.mig th{padding:7px 8px}
-/* actions */
-.feed{list-style:none;margin:0;padding:0}
-.feed li{display:grid;grid-template-columns:96px 22px minmax(0,1fr);gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);align-items:baseline}
-.feed li:last-child{border-bottom:0}
-.feed .d{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
-.feed .ar{font-family:var(--f-mono);font-weight:600}
-.ar.up{color:var(--good)} .ar.flat{color:var(--muted)}
-/* method */
-details.m-block{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
-details.m-block summary{cursor:pointer;font-family:var(--f-display);font-weight:600;font-size:15px}
-details.m-block p,details.m-block li{max-width:75ch}
-.mx table{min-width:560px;margin-top:10px}
-.mx td,.mx th{text-align:center;padding:6px}
-.mx td:first-child,.mx th:first-child{text-align:left}
-footer{padding-block:24px 40px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);margin-top:16px}
-footer p{max-width:85ch}
-/* desk view */
-.desk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
-.call{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0;position:relative}
-.call .k{font:600 12px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
-.call p{margin:4px 0 0;font-size:13px}
-@media (max-width:980px){.desk{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.desk{grid-template-columns:1fr}}
-/* rating ladder */
-.ladder{margin-top:12px;overflow-x:auto}
-.rungs{display:grid;grid-template-columns:repeat(var(--n,9),minmax(128px,1fr));min-width:calc(var(--n,9) * 128px);position:relative}
-.rung{border-left:1px solid var(--line);padding:0 6px 10px;min-height:170px;display:flex;flex-direction:column;gap:5px}
-.rung:first-child{border-left:0}
-.rung.ig-edge{border-right:2px solid var(--ink)}
-.rung.sov{background:linear-gradient(var(--accent-soft),transparent 70%)}
-.rung .hd{display:flex;flex-direction:column;align-items:flex-start;padding:8px 2px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
-.rung .hd .gl{font:600 18px var(--f-mono)}
-.rung .hd .pd{font-size:11px;color:var(--muted)}
-.rung .hd .cap{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
-.lchip{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 6px;border-radius:4px;background:var(--surface);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .25s ease}
-.lchip .x{margin-left:auto;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
-.lchip.ghost{opacity:.4;border-style:dashed;background:transparent}
-.lchip.moved{border-color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}
-.lchip .mvx{font-family:var(--f-mono);font-size:11px;color:var(--bad);margin-left:auto}
-.lchip.moved .x{display:none}
-.ladkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:8px 14px 12px;border-top:1px solid var(--line)}
-/* inline headroom bullet */
-.hb{display:inline-block;vertical-align:middle;width:64px;height:8px;margin-left:8px;background:var(--line);border-radius:4px;position:relative;overflow:visible}
-.hb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--muted)}
-.hb i.hot{background:var(--warn)} .hb i.red{background:var(--bad)}
-.hb b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-/* concentration */
-.conc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-@media (max-width:900px){.conc{grid-template-columns:1fr}}
-.cpanel{padding:14px;min-width:0}
-.hbar{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:13px;margin-top:8px}
-.hbar .tr{height:12px;background:var(--sunk);border-radius:3px;position:relative;overflow:hidden}
-.hbar .fl{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.8;border-radius:3px}
-.hbar .fl.alt{background:var(--muted);opacity:.6}
-.hbar .fl.st{background:var(--bad);opacity:.75;height:5px;top:auto;bottom:0}
-.hbar .vv{font-family:var(--f-mono);font-size:12px;text-align:right}
-.lim table{min-width:520px}
-.lim td,.lim th{padding:7px 8px}
-.ubar{display:inline-block;width:90px;height:8px;background:var(--sunk);border-radius:4px;position:relative;vertical-align:middle;margin-right:8px;overflow:hidden}
-.ubar i{position:absolute;inset:0 auto 0 0;border-radius:4px}
-.ubar i.green{background:var(--good)} .ubar i.amber{background:var(--warn)} .ubar i.red{background:var(--bad)}
-.big{font:500 30px var(--f-mono)}
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
-.lchip{gap:5px;padding:4px 5px}.ml{display:block;font-family:var(--f-body);font-size:10.5px;color:var(--muted);margin-top:1px;white-space:nowrap}.lchip .x{font-size:10.5px}
-@media (max-width:420px){.kpi .v{font-size:20px}}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111418);--alt:light-dark(#f5f6f7,#181c21);--ink:light-dark(#15191e,#e8ebee);--mut:light-dark(#59626c,#9ba5af);--line:light-dark(#d9dde1,#2d343c);--top:light-dark(#1b2027,#0b0d10);--acc:light-dark(#1d4fb0,#86acf5);--soft:light-dark(#e6edf9,#1c2a43);--bad:light-dark(#a92d22,#f08a7f);--badsoft:light-dark(#fae8e5,#3a1e1b);--good:light-dark(#19694a,#6cc79c);--serif:"Source Serif 4",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.w{max-width:1200px;margin:auto;padding-inline:20px}h1,h2,h3{margin:0;text-wrap:balance}h1,h2{font-family:var(--serif);font-weight:600;line-height:1.15}
+h1{font-size:clamp(28px,4vw,42px);max-width:24ch}h2{font-size:27px}h3{font-size:15px}p{margin:8px 0;max-width:72ch}.mut{color:var(--mut)}a{color:var(--acc)}
+section{padding-block:44px;border-top:1px solid var(--line)}.scroll{overflow-x:auto}small{font-size:13px;color:var(--mut)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{background:var(--top);color:#fff;position:sticky;top:0;z-index:5}header .w{display:flex;align-items:center;gap:8px 28px;min-height:54px}
+header b{font:600 18px var(--serif);white-space:nowrap}header nav{display:flex;overflow-x:auto;margin-left:auto}header nav a{flex:none;color:#cbd2da;text-decoration:none;font-size:14px;padding:16px 10px;white-space:nowrap}header nav a:hover{color:#fff}
+.hero{border:0;padding-top:38px}.hero .kf{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:26px 0 32px}.kf b{display:block;font:600 34px/1 var(--serif);margin-bottom:6px}.kf span{font-size:14px;color:var(--mut)}
+.map{display:grid;grid-template-columns:repeat(8,minmax(118px,1fr));min-width:960px;border:1px solid var(--line)}
+.map>div{border-left:1px solid var(--line);padding:0 8px 12px}.map>div:first-child{border-left:0}.map .sub{background:var(--alt)}.map .edge{border-left:3px solid var(--ink)}
+.map h3{font:600 19px var(--serif);padding:10px 0 8px}.chip{display:block;width:100%;text-align:left;font:inherit;font-size:13px;line-height:1.3;color:inherit;background:var(--soft);border:0;border-radius:3px;padding:6px 8px;margin-top:6px;cursor:pointer}.sub .chip{background:var(--badsoft)}.chip:hover{text-decoration:underline}.chip i{display:block;font-style:normal;color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;font-weight:600;color:var(--mut);border-bottom:1px solid var(--ink);white-space:nowrap}.r{text-align:right}
+td small{display:block}.up{color:var(--bad)}.dn{color:var(--good)}
+.fl{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}.btn{font:500 14px "IBM Plex Sans",sans-serif;min-height:40px;padding:0 14px;background:none;color:inherit;border:1px solid var(--line);border-radius:4px;cursor:pointer}.ht{margin-bottom:18px}.ht td,.ht th{white-space:nowrap}.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#bk{min-width:860px}#bk .nm{font:600 15px "IBM Plex Sans",sans-serif;background:none;border:0;padding:0;color:var(--acc);cursor:pointer;text-align:left}
+.det td{background:var(--alt);padding:20px}.dg{display:grid;grid-template-columns:1.1fr 1fr;gap:28px}.dg td,.dg th{padding:7px 8px 7px 0}.dg td b{white-space:nowrap}.dg ul{margin:6px 0 14px;padding-left:18px}
+.lv{display:grid;grid-template-columns:170px 1fr 210px;gap:4px 18px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.bar{height:30px;position:relative;background:var(--alt)}.bar i{position:absolute;inset:7px auto 7px 0;background:var(--acc)}.bar u{position:absolute;top:0;bottom:0;background:var(--bad);opacity:.85;min-width:3px}.bar s{position:absolute;top:8px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:3px solid var(--ink);background:var(--bg)}
+.key{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:14px;margin:16px 0 4px}.key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;background:var(--c);border-radius:var(--q,0);border:var(--b,0);vertical-align:-1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px 48px}.two h3{margin-top:14px}dl{margin:0}dt{font-weight:600;margin-top:14px}dd{margin:2px 0 0;max-width:68ch}
+footer{background:var(--top);color:#cbd2da;padding-block:28px;font-size:14px}footer a{color:#fff}
+@media(max-width:760px){.hero .kf{grid-template-columns:1fr 1fr}.dg,.two{grid-template-columns:minmax(0,1fr)}.lv{grid-template-columns:1fr auto}.lv .bar{grid-column:1/-1;grid-row:2}section{padding-block:34px}header .w{flex-wrap:wrap;gap:0 16px;padding-top:8px}header nav{margin:0 0 0 -10px;width:100%}header nav a{padding-block:12px}html{scroll-padding-top:96px}.dg,.det td>p{width:calc(100vw - 80px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-
 </head>
 <body>
-<header class="top">
-  <div class="wrap">
-    <div class="brand"><h1>Multiverse Credit Desk</h1><span class="asof">Data as of <span id="asof"></span></span></div>
-    <nav class="jump" aria-label="Sections">
-      <a href="#book">Book</a><a href="#headroom">Headroom</a><a href="#concentration">Concentration</a><a href="#watchlist">Watchlist</a><a href="#stress">Stress test</a><a href="#actions">Rating actions</a><a href="#method">Method</a>
-    </nav>
-  </div>
-</header>
-
-<main class="wrap">
-  <div class="hero">
-    <div class="eyebrow">Wholesale credit portfolio monitor · India &amp; APAC</div>
-    <h2 style="font-size:clamp(21px,3.2vw,28px);margin-top:4px" id="hero-h"></h2>
-    <p id="hero-p">A mock lending book built from public rating-agency reports and the latest annual or half-year results. Each borrower gets an internal grade on a global scale, early-warning flags, and a 12-month macro stress test. Click any row for the full credit view.</p>
-    <div class="stressbar" id="stressbar" role="status"><b>Stress scenario active:</b> <span id="stressname"></span><button class="btn" id="clearStress" type="button">Back to base case</button></div>
-    <div class="kpis" id="kpis"></div>
-    <div class="desk" id="desk" aria-label="Desk view"></div>
-  </div>
-
-  <section id="ladder-sec" style="padding-top:14px">
-    <div class="sechead"><div><div class="eyebrow">Rating scale</div><h2 id="lad-title">Where the book sits on the rating scale</h2></div><p id="lad-sub">Each borrower at its internal grade on a global scale, capped at its home sovereign: India and Indonesia at BBB. Australia and Singapore are AAA, so the cap does not bind there. The heavy line separates investment grade from sub-investment grade.</p></div>
-    <div class="panel"><div class="ladder" id="ladder"></div>
-      <div class="ladkey"><span><span class="dot d-red" style="display:inline-block;margin:0 5px 0 0"></span>Action</span><span><span class="dot d-amber" style="display:inline-block;margin:0 5px 0 0"></span>Watch</span><span><span class="dot d-green" style="display:inline-block;margin:0 5px 0 0"></span>On track</span><span>Figure on each chip: exposure, USD mn</span><span id="lad-st" hidden>Dashed: base-case position · red edge: downgraded under stress</span></div>
-    </div>
-  </section>
-
-  <section id="book">
-    <div class="sechead">
-      <div><div class="eyebrow">The book</div><h2>Borrowers and internal grades</h2></div>
-      <div class="chips" role="group" aria-label="Filter borrowers" style="margin-left:auto">
-        <button class="chip" data-f="all" aria-pressed="true" type="button" id="chip-all">All</button>
-        <button class="chip" data-f="india" aria-pressed="false" type="button">India</button>
-        <button class="chip" data-f="apac" aria-pressed="false" type="button">APAC ex-India</button>
-        <button class="chip" data-f="corp" aria-pressed="false" type="button">Corporates</button>
-        <button class="chip" data-f="fi" aria-pressed="false" type="button">Financial institutions</button>
-        <button class="chip" data-f="watch" aria-pressed="false" type="button">Watchlist only</button>
-      </div>
-    </div>
-    <div class="panel tablewrap">
-      <table id="book-table">
-        <thead><tr>
-          <th><button type="button" data-sort="name">Borrower</button></th>
-          <th class="r"><button type="button" data-sort="exposure">Exposure (USD mn)</button></th>
-          <th>Agency rating</th>
-          <th><button type="button" data-sort="grade">Internal grade</button></th>
-          <th class="r">Leverage or asset quality</th>
-          <th class="r">Coverage or profitability</th>
-          <th><button type="button" data-sort="status">Status</button></th>
-        </tr></thead>
-        <tbody id="book-body"></tbody>
-      </table>
-    </div>
-    <p class="muted" style="font-size:12px;margin-top:8px">The two metric columns change with borrower type. Corporates show net debt/EBITDA and EBITDA interest cover (times); banks and NBFCs show gross NPA and return on assets (%), because leverage and interest cover mean little for a lender. Agency rating: domestic scale (CRISIL, CARE) for Indian names, global scale (Moody's, S&amp;P, Fitch) for APAC names. Exposures are hypothetical.</p>
-  </section>
-
-  <section id="headroom">
-    <div class="sechead"><div><div class="eyebrow">Headroom</div><h2 id="hr-title">Leverage against each agency's downgrade trigger</h2></div><p id="hr-sub"></p></div>
-    <div class="panel"><div class="chart" id="hr-chart"></div>
-      <div class="legend"><span><i style="background:var(--muted);opacity:.55"></i>Net debt/EBITDA, FY26</span><span><i style="background:var(--warn)"></i>Within 20% of trigger</span><span><i style="background:var(--bad)"></i>At or above trigger</span><span><i style="background:var(--ink);height:12px;width:2px"></i>Agency downgrade trigger</span><span id="hr-stlegend" hidden><i style="border:2px solid var(--bad);background:none;border-radius:50%;width:10px;height:10px"></i>Under stress</span></div>
-    </div>
-  </section>
-
-  <section id="concentration">
-    <div class="sechead"><div><div class="eyebrow">Portfolio shape</div><h2>Concentration, limits and where the loss comes from</h2></div><p id="conc-sub">Single-name limits are set by internal grade, so a downgrade can push an exposure over its limit without a single new dollar being lent.</p></div>
-    <div class="conc">
-      <div class="panel cpanel"><h3>Exposure by country</h3><div id="c-country"></div><h3 style="margin-top:18px">Exposure by sector</h3><div id="c-sector"></div><h3 style="margin-top:18px">Exposure by business group</h3><div id="c-group"></div><p class="muted" style="font-size:12px;margin:10px 0 0">Top 5 borrowers: <b class="num" id="c-top5"></b> of the book. Groups shaded blue hold more than one borrower.</p></div>
-      <div class="panel cpanel"><h3>Expected-loss contribution</h3><p class="muted" style="font-size:12px;margin:4px 0 0">Exposure × 1-yr PD × 45% LGD, USD k. <span id="c-elnote"></span></p><div id="c-el"></div></div>
-    </div>
-    <div class="panel cpanel lim" style="margin-top:12px">
-      <div class="sechead" style="margin-bottom:6px"><h3>Single-name limit utilisation</h3><span class="muted" style="font-size:12px" id="c-limsum"></span></div>
-      <div class="tablewrap"><table><thead><tr><th>Borrower</th><th>Grade</th><th class="r">Limit (USD mn)</th><th class="r">Exposure</th><th>Utilisation</th></tr></thead><tbody id="c-lim"></tbody></table></div>
-      <p class="muted" style="font-size:12px;margin:8px 0 0" id="c-limgrid"></p>
-    </div>
-  </section>
-
-  <section id="watchlist">
-    <div class="sechead"><div><div class="eyebrow">Early warnings</div><h2>Watchlist</h2></div><p>Red: a hard threshold is breached. Amber: a metric is close to a threshold, moving the wrong way, or a specific event needs monitoring.</p></div>
-    <div class="watch" id="watch"></div>
-  </section>
-
-  <section id="stress">
-    <div class="sechead"><div><div class="eyebrow">What if</div><h2>Macro stress test, 12 months</h2></div><p>Pick a scenario or set the shocks yourself. EBITDA shocks hit corporates by sector; a credit-cost shock hits lenders' profits and bad loans. Every borrower is re-graded with the same rules.</p></div>
-    <div class="stress">
-      <div class="panel ctrl">
-        <div class="chips" role="group" aria-label="Scenario presets" id="presets"></div>
-        <div class="slider"><label for="s-metals">Metals &amp; steel EBITDA <span class="num" id="v-metals"></span></label><input type="range" id="s-metals" min="-60" max="0" step="5"><div class="hint">Vedanta, Tata Steel, JSW Steel, Hindalco, BHP</div></div>
-        <div class="slider"><label for="s-infra">Infrastructure &amp; cement EBITDA <span class="num" id="v-infra"></span></label><input type="range" id="s-infra" min="-40" max="0" step="5"><div class="hint">Adani Ports, UltraTech</div></div>
-        <div class="slider"><label for="s-defensive">Telecom &amp; utilities EBITDA <span class="num" id="v-defensive"></span></label><input type="range" id="s-defensive" min="-30" max="0" step="5"><div class="hint">Bharti Airtel, Tata Power, Singtel, Telkom Indonesia</div></div>
-        <div class="slider"><label for="s-bp">Interest rates <span class="num" id="v-bp"></span></label><input type="range" id="s-bp" min="0" max="400" step="25"><div class="hint">Applied to 50% of net debt (assumed floating)</div></div>
-        <div class="slider"><label for="s-cc">Lender credit-cost shock <span class="num" id="v-cc"></span></label><input type="range" id="s-cc" min="0" max="6" step="0.5"><div class="hint">Extra loan losses, % of loans; gold loans 0.4x, bank 0.8x sensitivity</div></div>
-      </div>
-      <div class="panel sres">
-        <div class="cmp" id="cmp"></div>
-        <div class="chart" id="dist-chart" style="padding:12px 0 0"></div>
-        <div class="legend" style="padding:0 0 4px"><span><i style="background:var(--accent)"></i>Base exposure</span><span><i style="background:var(--bad);opacity:.85"></i>Stressed exposure</span></div>
-        <div class="mig tablewrap"><table><thead><tr><th>Borrower</th><th>Base</th><th>Stressed</th><th class="r">Driver after stress</th></tr></thead><tbody id="mig-body"></tbody></table></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="actions">
-    <div class="sechead"><div><div class="eyebrow">Record</div><h2>Rating actions on the book</h2></div><p>Most recent first. CRISIL and CARE rate on India's national scale (AAA is the top); Moody's, S&amp;P and Fitch use a global scale, where Indian and Indonesian issuers are usually held near their BBB sovereigns.</p></div>
-    <div class="panel"><ul class="feed" id="feed"></ul></div>
-  </section>
-
-  <section id="method">
-    <div class="sechead"><div><div class="eyebrow">Method</div><h2>How the grades, flags and stresses work</h2></div></div>
-    <details class="m-block" open><summary>Corporate grades: business risk × financial risk</summary>
-      <p>Each company gets a business-risk assessment (analyst judgement on position, diversity and cyclicality) and a financial-risk band from net debt/EBITDA. The pair gives an anchor grade from the matrix below, modelled on the structure of S&amp;P's corporate methodology. Utilities use a looser leverage table because their cash flows are regulated. The anchor is capped at the borrower's home sovereign rating: BBB for India and Indonesia; Australia and Singapore are AAA, so the cap does not bind. This is why Telkom Indonesia, with a standalone profile Fitch puts at 'a', is graded BBB. Specific risks then cost a notch: a parent or group governance concern, or interest cover below 2.5x.</p>
-      <div class="mx tablewrap" id="mx"></div>
-    </details>
-    <details class="m-block"><summary>Financial-institution grades: weighted scorecard</summary>
-      <p>Lenders are scored 1 (weak) to 5 (strong) on capital (20%), asset quality (25%), earnings (15%), funding and liquidity (20%), franchise (10%) and governance (10%). Capital, asset quality and earnings are scored from reported ratios; the rest are analyst judgement. The weighted score moves an anchor (BB+ for NBFCs, BBB- for banks in a BBB-rated country) by up to two notches: 4.25+ = +2, 3.75+ = +1, 3.0+ = 0, 2.5+ = −1, below = −2. The same home-sovereign cap applies.</p>
-      <ul><li>Capital: CRAR/Tier 1 (25/20/17/15%) and gearing (3/4/5/6x) for NBFCs; CET1 or total capital (17/14/12/10%) for banks.</li><li>Asset quality: gross NPA (1.5/3/5/8%), adjusted a notch for portfolio risk named by the agency.</li><li>Earnings: ROA (3/2/1.2/0.7%).</li></ul>
-    </details>
-    <details class="m-block"><summary>Early-warning rules</summary>
-      <ul>
-        <li>Corporates: net debt/EBITDA at or above the agency's published downgrade trigger (red) or within 20% of it (amber); leverage up 0.5x or more in a year (amber); interest cover below 3.0x (amber) or 2.0x (red).</li>
-        <li>Lenders: gross NPA 4%+ (amber) or 6%+ (red); ROA below 1.0% (amber) or 0.5% (red); capital within 3 pp of the regulatory minimum (amber); gearing up 0.5x or more (amber).</li>
-        <li>Event flags come from the agency reports and results: litigation, governance, plant outages, parent-company risk.</li>
-      </ul>
-    </details>
-    <details class="m-block"><summary>Stress mechanics, PDs and expected loss</summary>
-      <ul>
-        <li>Corporate EBITDA falls by the sector shock; half of the lost EBITDA is added to net debt over 12 months. Higher rates apply to 50% of net debt. Leverage and cover are recomputed and the company is re-graded.</li>
-        <li>Lender ROA falls by credit-cost shock × loans/assets × (1 − 25% tax); gross NPA rises by 1.5 × the shock. A loss-making lender loses one capital point.</li>
-        <li>Shocks apply to every borrower in the sector regardless of country, a simplification: a real desk would run country-specific scenarios.</li>
-        <li>Expected loss = exposure × 1-year PD × 45% loss-given-default. PDs are illustrative, broadly in line with long-run corporate default studies.</li>
-      </ul>
-      <div class="mx tablewrap" id="pdt"></div>
-    </details>
-  </section>
-
-  <section id="sources">
-    <div class="sechead"><div><div class="eyebrow">Sources</div><h2>Where every number comes from</h2></div></div>
-    <div class="panel" style="padding:12px 14px"><ul id="srclist" style="margin:0;padding-left:18px;columns:2 320px;column-gap:28px"></ul></div>
-  </section>
+<header><div class="w"><b>Multiverse Credit Desk</b><nav aria-label="Sections"><a href="#watchlist">Points to watch</a><a href="#book">Issuers</a><a href="#headroom">Leverage</a><a href="#lenders">Lenders</a><a href="#actions">Rating actions</a><a href="#method">Method</a></nav></div></header>
+<main>
+<section class="hero"><div class="w">
+<h1 id="hl"></h1>
+<p class="mut">Published ratings and reported figures for 24 companies and lenders in India, Australia, Singapore and Indonesia. Updated <span id="asof"></span>.</p>
+<div class="kf" id="kf"></div>
+<h2>Global agency ratings</h2>
+<p class="mut">Each issuer sits at the rating the agency published. Moody's symbols are placed at their S&P and Fitch equivalent. The heavy line marks where investment grade ends. Select a name for details.</p>
+<div class="scroll"><div class="map" id="map"></div></div>
+<p><small id="nomap"></small></p>
+</div></section>
+<section id="watchlist"><div class="w"><h2>Points to watch</h2><p class="mut">An issuer appears here for one of five reasons: a large acquisition is under way, agencies disagree on investment grade, an outlook is Negative, reported leverage has risen, or the bad-loan ratio has risen.</p><div class="scroll"><table id="wt" style="min-width:620px"></table></div></div></section>
+<section id="book"><div class="w"><h2>Issuers</h2><p class="mut">Indian agencies such as CRISIL rate against other Indian borrowers, so their AAA is not the same as a global AAA. Open a name for its business, three-year financials, cash and debt, downgrade trigger and sources.</p>
+<div class="fl" id="fl" role="group" aria-label="Filter issuers"></div><div class="scroll"><table id="bk"></table></div>
+<div class="fl"><button class="btn" id="csv" type="button">Copy all figures as CSV</button></div></div></section>
+<section id="headroom"><div class="w"><h2>Leverage against the agency's downgrade trigger</h2><p class="mut">A trigger is the level of net debt/EBITDA at which the agency says it could downgrade. The dot uses the agency's own figure where it is published, which is the like-for-like comparison. The bar is the company's latest figure and may be defined differently.</p>
+<div class="key"><span style="--c:var(--acc)">Company-reported, Sep-26</span><span style="--c:var(--bg);--q:50%;--b:3px solid var(--ink)">Agency's figure</span><span style="--c:var(--bad)">Downgrade trigger</span></div><div id="lv"></div>
+<p><small>Tata Power: CRISIL says its adjusted figure was below 4.0x in FY26 but gives no exact number, so no dot is drawn. Reliance: CRISIL's report does not state its own figure. NTPC and Larsen & Toubro have triggers that are not based on leverage; open their entries to read them. JSW Steel, BHP, Singtel and Telkom Indonesia: no trigger in the sources used.</small></p></div></section>
+<section id="lenders"><div class="w"><h2>Lenders: asset quality, capital and returns</h2><p class="mut">Net debt/EBITDA means little for a lender, because borrowing is its raw material. These are the reported ratios that matter instead.</p><div class="scroll"><table id="ln" style="min-width:760px"></table></div><p><small>Regulatory minimum: total capital of 15% for these NBFCs, set by the RBI. For banks it is the figure reported for that bank, or 11.5% including the capital conservation buffer for IndusInd. It is not shown for State Bank of India and Bank Mandiri.</small></p></div></section>
+<section id="actions"><div class="w"><h2>Rating actions in 2026</h2><p class="mut" id="acs"></p><div class="scroll"><table id="ac" style="min-width:620px"></table></div></div></section>
+<section id="method"><div class="w"><h2>Method</h2><div class="two"><dl>
+<dt>What is included</dt><dd>Ratings published by agencies, ratios reported by companies or agencies, and agencies' stated downgrade triggers. Each figure carries its period and a source.</dd>
+<dt>What is left out</dt><dd>Forecasts, internal credit grades, default probabilities and scenarios. This page does not give its own credit opinion.</dd>
+<dt>Calculated figures</dt><dd>One ratio: BHP's leverage, which is reported net debt divided by reported underlying EBITDA. Counts and comparisons on this page come directly from the figures shown.</dd></dl><dl>
+<dt>Three-year financials</dt><dd>Taken from Screener for the 20 Indian issuers so that every company comes from one source. Its operating profit and borrowings can differ from the company's own EBITDA and debt figures. Cash flow is not shown for lenders, because lending itself counts as a cash outflow. No history is shown for the four issuers outside India.</dd>
+<dt>Why leverage figures differ</dt><dd>Companies and agencies treat leases, project debt and associates' profit differently. Each figure therefore states its basis, and one company's ratio should not be compared with another's without checking it.</dd>
+<dt>Investment grade</dt><dd>BBB- or higher at S&P and Fitch, Baa3 or higher at Moody's.</dd>
+<dt>Sovereign ratings</dt><dd id="sov"></dd></dl></div></div></section>
 </main>
-
-<footer><div class="wrap">
-  <p>Built by Preet Vaja as an independent portfolio project, alongside <a href="https://multiverse-deal-desk.netlify.app" target="_blank" rel="noopener">Multiverse Deal Desk</a>. Not affiliated with any bank or rating agency. Exposures, internal grades, PDs and stress assumptions are illustrative; financial figures and ratings are taken from the public sources listed and may since have changed.</p>
-</div></footer>
-
+<footer><div class="w">Built by <a href="https://www.linkedin.com/in/preetvaja08/">Preet Vaja</a>, alongside the <a href="https://multiverse-deal-desk.netlify.app">Multiverse Deal Desk</a>. Independent project, not affiliated with any bank or rating agency, and not investment advice. Figures may have changed since the update date.</div></footer>
 <script>
-// ===== Multiverse Credit Desk: data + credit engine (no DOM) =====
-const AS_OF = "24 Oct 2026";
-const GRADES = ["AAA","AA+","AA","AA-","A+","A","A-","BBB+","BBB","BBB-","BB+","BB","BB-","B+","B","B-","CCC"];
-const PD = {"AAA":0.00005,"AA+":0.0001,"AA":0.0002,"AA-":0.0003,"A+":0.0005,"A":0.0006,"A-":0.0007,"BBB+":0.0010,"BBB":0.0015,"BBB-":0.0025,"BB+":0.0040,"BB":0.0065,"BB-":0.0110,"B+":0.0200,"B":0.0350,"B-":0.0600,"CCC":0.25};
-const LGD = 0.45;
-const SOVEREIGNS = {
-  India:     { r:"BBB", note:"S&P BBB (Aug 2025)" },
-  Indonesia: { r:"BBB", note:"Fitch BBB, Outlook Negative" },
-  Australia: { r:"AAA", note:"AAA: cap does not bind" },
-  Singapore: { r:"AAA", note:"AAA: cap does not bind" }
-};
-const BIZ = ["Excellent","Strong","Satisfactory","Fair","Weak"];
-const FIN = ["Minimal","Modest","Intermediate","Significant","Aggressive","Highly leveraged"];
-const MATRIX = {
-  Excellent:   ["AA+","AA","A","A-","BBB","BB+"],
-  Strong:      ["AA-","A","BBB+","BBB","BB+","BB"],
-  Satisfactory:["A-","BBB+","BBB-","BB+","BB","B+"],
-  Fair:        ["BBB-","BBB-","BB+","BB","BB-","B"],
-  Weak:        ["BB+","BB+","BB","BB-","B+","B-"]
-};
-const BANDS = { std: [1.5, 2, 3, 4, 5], low: [2, 3, 4, 5, 6] };
-const FI_W = { cap: 0.20, aq: 0.25, earn: 0.15, fund: 0.20, fran: 0.10, gov: 0.10 };
-const FI_ANCHOR = { nbfc: "BB+", bank: "BBB-" };
-const SECTOR_GROUP = { metals: "Metals & steel", infra: "Infrastructure & cement", defensive: "Telecom & utilities" };
-
-const BORROWERS = [
-  { id:"vedanta", short:"Vedanta", grp:"Vedanta", name:"Vedanta Ltd", type:"corp", sector:"Metals & mining", group:"metals", vol:"std", exposure:150,
-    period:"FY26 (post-demerger)", ndE:0.7, ndEPrev:null, icr:8.78, rev:78672, ebitda:23419, pat:12480,
-    trig:1.0, trigText:"CRISIL downgrade trigger: net debt/EBITDA above 1.0x sustained",
-    biz:"Fair", bizWhy:"Over 95% of earnings from Hindustan Zinc; commodity-price and regulatory exposure; large capex plan",
-    overlay:1, overlayWhy:"Parent Vedanta Resources (S&P BB) relies on dividends, brand fees and refinancing from the group",
-    dom:{agency:"CRISIL", rating:"AA+", outlook:"Stable", date:"2026-07-16", action:"Upgraded from AA"},
-    global:"Parent VRL: S&P BB",
-    events:[{lvl:"amber", text:"Parent Vedanta Resources depends on group dividends, brand fees and refinancing; CRISIL folds parent debt into its view"},
-            {lvl:"info", text:"Planned capex above INR 80,000 cr"}],
-    src:[{t:"CRISIL rating rationale, 16 Jul 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/VedantaLimited_July%2016_%202026_RR_398566.html"}]},
-  { id:"tatasteel", short:"Tata Steel", grp:"Tata", name:"Tata Steel", type:"corp", sector:"Steel", group:"metals", vol:"std", exposure:250,
-    period:"FY26", ndE:2.41, ndEPrev:3.35, icr:4.79, rev:232140, ebitda:34352, pat:10886,
-    trig:3.0, trigText:"CARE downgrade trigger: net debt/PBILDT above 3.0x sustained",
-    biz:"Satisfactory", bizWhy:"Legacy Indian franchise with captive ore, offset by loss-making UK and Netherlands operations and steel cyclicality",
-    overlay:0, overlayWhy:"",
-    dom:{agency:"CARE", rating:"AA+", outlook:"Stable", date:"2026-07-08", action:"Reaffirmed"},
-    global:"",
-    events:[{lvl:"amber", text:"UK electric-arc furnace transition delayed 6–8 months; Netherlands decarbonisation plan still under discussion"},
-            {lvl:"info", text:"Legacy low-cost iron ore leases expire in 2030"}],
-    src:[{t:"CARE press release, 8 Jul 2026", u:"https://www.careratings.com/upload/CompanyFiles/PR/202607120713_Tata_Steel_Limited.pdf"}]},
-  { id:"jswsteel", short:"JSW Steel", grp:"JSW", name:"JSW Steel", type:"corp", sector:"Steel", group:"metals", vol:"std", exposure:200,
-    period:"FY26", ndE:2.60, ndEPrev:4.38, icr:null, rev:185470, ebitda:null, pat:25508,
-    trig:null, trigText:"Agency trigger not published in sources reviewed",
-    biz:"Satisfactory", bizWhy:"India's largest steelmaker by capacity; 61% value-added mix; cyclical with heavy expansion capex",
-    overlay:0, overlayWhy:"",
-    dom:{agency:"CARE", rating:"AA+", outlook:"", date:"2026-07-08", action:"Upgraded from AA"},
-    global:"Moody's Baa3 (from Ba1)",
-    events:[{lvl:"info", text:"INR 1.26 lakh cr capacity plan; capex expected to peak in FY29–30"},
-            {lvl:"info", text:"FY26 PAT includes INR 17,888 cr net exceptional gain from the BPSL–JFE slump sale"}],
-    src:[{t:"CARE upgrade to AA+, 8 Jul 2026 (FilingReader)", u:"https://filingreader.com/news-wire/mumbai/2026-07-08/care-ratings-upgrades-jsw-steel-to-aa-plus"},
-         {t:"Moody's upgrade to Baa3 (DSIJ)", u:"https://insights.dsij.in/dsijarticledetail/indias-largest-integrated-steel-company-achieves-global-investment-grade-status-as-moodys-upgrades-rating-to-baa3-58721"},
-         {t:"Q4 FY26 results (Groww)", u:"https://groww.in/blog/jsw-steel-q4-fy26-results"}]},
-  { id:"hindalco", short:"Hindalco", grp:"Aditya Birla", name:"Hindalco Industries", type:"corp", sector:"Aluminium & copper", group:"metals", vol:"std", exposure:200,
-    period:"FY26", ndE:1.83, ndEPrev:1.06, icr:null, rev:274944, ebitda:38097, pat:13391,
-    trig:2.5, trigText:"CRISIL downgrade trigger: net debt/EBITDA rising to 2.5–2.7x",
-    biz:"Satisfactory", bizWhy:"Low-cost Indian aluminium plus Novelis' stable conversion margins; exposed to metal prices",
-    overlay:0, overlayWhy:"",
-    dom:{agency:"CRISIL", rating:"A1+ (CP)", outlook:"", date:"2026-04-02", action:"Reaffirmed"},
-    global:"",
-    events:[{lvl:"amber", text:"Novelis: the Oswego plant fire disrupted volumes; net debt/EBITDA rose to 1.83x from 1.06x"},
-            {lvl:"info", text:"Capex about INR 25,000 cr a year (CRISIL)"}],
-    src:[{t:"FY26 results press release, Aditya Birla Group", u:"https://www.adityabirla.com/media/press-releases/hindalco-posts-strong-fy26-results-led-by-india-business-momentum-novelis-makes-steady-progress/"},
-         {t:"CRISIL rating rationale, 2 Apr 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/HindalcoIndustriesLimited_April%2002_%202026_RR_392071.html"}]},
-  { id:"apsez", short:"Adani Ports", grp:"Adani", name:"Adani Ports & SEZ", type:"corp", sector:"Ports & logistics", group:"infra", vol:"std", exposure:200,
-    period:"FY26", ndE:1.9, ndEPrev:null, icr:null, rev:38736, ebitda:22851, pat:12782,
-    trig:3.0, trigText:"CRISIL downgrade trigger: net debt/EBITDA above 3.0x sustained",
-    biz:"Strong", bizWhy:"India's largest port operator: 27% of all-India cargo, 46% of containers; ~59% EBITDA margin",
-    overlay:1, overlayWhy:"Group governance: CRISIL lists an adverse outcome of a pending regulatory investigation into the Adani Group as a downgrade factor",
-    dom:{agency:"CRISIL", rating:"AAA", outlook:"Stable", date:"2025-11-20", action:"Reaffirmed"},
-    global:"",
-    events:[{lvl:"amber", text:"Pending regulatory investigation affecting the Adani Group is a named CRISIL downgrade factor"},
-            {lvl:"info", text:"FY27 capex guided at INR 12,000–14,000 cr; policy cap of 2.5x net debt/EBITDA"}],
-    src:[{t:"APSEZ FY26 results release", u:"https://connect.adani.com/media/2026/apr26/apsez2/"},
-         {t:"CRISIL rating rationale, 20 Nov 2025", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/AdaniPortsandSpecialEconomicZoneLimited_November%2020_%202025_RR_378594.html"}]},
-  { id:"ultratech", short:"UltraTech", grp:"Aditya Birla", name:"UltraTech Cement", type:"corp", sector:"Cement", group:"infra", vol:"std", exposure:200,
-    period:"FY26", ndE:1.1, ndEPrev:1.5, icr:9.39, rev:88512, ebitda:null, pat:8188,
-    trig:2.0, trigText:"CRISIL downgrade trigger: net debt/EBITDA above 2.0x sustained",
-    biz:"Strong", bizWhy:"India's largest cement maker, ~205 mtpa pan-India capacity, cost leadership",
-    overlay:0, overlayWhy:"",
-    dom:{agency:"CRISIL", rating:"AAA", outlook:"Stable", date:"2026-07-23", action:"Reaffirmed"},
-    global:"",
-    events:[{lvl:"info", text:"About INR 30,000 cr organic capex over FY27–29 to reach 242.5 mtpa"}],
-    src:[{t:"CRISIL rating rationale, 23 Jul 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/UltraTechCementLimited_July%2023_%202026_RR_400697.html"}]},
-  { id:"bharti", short:"Bharti Airtel", grp:"Bharti", name:"Bharti Airtel", type:"corp", sector:"Telecom", group:"defensive", vol:"std", exposure:300,
-    period:"FY26", ndE:1.4, ndEPrev:2.1, icr:11.1, rev:210973, ebitda:121268, pat:33823,
-    trig:2.5, trigText:"CRISIL downgrade trigger: net leverage held at 2.5–2.7x",
-    biz:"Strong", bizWhy:"~37.6% of India's mobile subscribers and a growing Africa business; regulatory and technology capex risk",
-    overlay:0, overlayWhy:"",
-    dom:{agency:"CRISIL", rating:"AAA", outlook:"Stable", date:"2026-07-17", action:"Reaffirmed"},
-    global:"",
-    events:[{lvl:"info", text:"45% of INR 1.95 lakh cr gross debt is deferred spectrum/AGR dues to the DoT; 38% is leases"}],
-    src:[{t:"CRISIL rating rationale, 17 Jul 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/BhartiAirtelLimited_July%2017_%202026_RR_399750.html"}]},
-  { id:"tatapower", short:"Tata Power", grp:"Tata", name:"Tata Power", type:"corp", sector:"Power utilities", group:"defensive", vol:"low", exposure:150,
-    period:"FY26", ndE:4.7, ndEPrev:3.7, icr:3.1, rev:62429, ebitda:13800, pat:5118,
-    trig:4.0, trigText:"CRISIL downgrade trigger: adjusted net leverage above 4.0–4.3x sustained",
-    biz:"Satisfactory", bizWhy:"Regulated distribution and transmission cash flows; incomplete Mundra offtake; heavy renewables capex",
-    overlay:0, overlayWhy:"",
-    dom:{agency:"CRISIL", rating:"AA+", outlook:"Stable", date:"2026-07-07", action:"Reaffirmed"},
-    global:"",
-    events:[{lvl:"amber", text:"~USD 500 mn SIAC arbitration award against the company, being challenged"},
-            {lvl:"info", text:"CRISIL's adjusted leverage, excluding growth-capex debt, stayed below 4.0x; capex INR 18,000–20,000 cr a year in FY27–28"}],
-    src:[{t:"CRISIL rating rationale, 7 Jul 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/TheTataPowerCompanyLimited_July%2007_%202026_RR_399372.html"}]},
-  { id:"bhp", short:"BHP", grp:"BHP", country:"Australia", ccy:"US$ mn", name:"BHP Group", type:"corp", sector:"Diversified mining", group:"metals", vol:"std", exposure:300,
-    period:"FY26 (to Jun-26)", ndE:0.26, ndEPrev:0.50, icr:22.6, rev:58760, ebitda:32950, pat:9830,
-    trig:null, trigText:"No agency trigger in sources reviewed; BHP's own target range for net debt is US$10–20 bn. Interest cover is underlying EBITDA over net finance costs.",
-    biz:"Strong", bizWhy:"Global top-tier iron ore and copper assets with ~60% underlying EBITDA margin; earnings still swing with iron-ore and copper prices and Chinese demand",
-    overlay:1, overlayWhy:"Through-the-cycle view: FY26 leverage reflects strong prices, BHP's own target allows net debt up to US$20 bn, and Samarco liabilities remain",
-    dom:{agency:"Moody's", rating:"A1", outlook:"Stable", date:"", action:"Current rating"},
-    global:"Fitch A/Stable",
-    events:[{lvl:"amber", text:"US$3.37 bn exceptional loss in FY26: Samarco dam settlement (US$1.1 bn) and Jansen potash impairment (US$2.3 bn)"},
-            {lvl:"info", text:"Net debt cut to US$8.7 bn from US$12.9 bn; capex ~US$11 bn a year; 66% dividend payout"}],
-    src:[{t:"FY26 results, Form 6-K (SEC)", u:"https://www.sec.gov/Archives/edgar/data/0000811809/000119312526355840/d54971d6k.htm"},
-         {t:"FY26 results release, BHP", u:"https://www.bhp.com/news/media-centre/releases/2026/08/bhp-results-for-the-full-year-ended-30-june-2026"},
-         {t:"Credit ratings, BHP debt investors", u:"https://www.bhp.com/investors/debt-investors/debt-investors"}]},
-  { id:"singtel", short:"Singtel", grp:"Singtel", country:"Singapore", ccy:"S$ mn", name:"Singtel", type:"corp", sector:"Telecom", group:"defensive", vol:"std", exposure:250,
-    period:"FY26 (to Mar-26)", ndE:1.3, ndEPrev:1.5, icr:19.0, rev:14300, ebitda:3800, pat:5600,
-    trig:null, trigText:"No agency trigger in sources reviewed. Leverage is Singtel's own measure: net debt over EBITDA plus associates' pre-tax profit.",
-    biz:"Strong", bizWhy:"Leading Singapore and Australia (Optus) operator plus stakes in regional leaders such as Airtel and Telkomsel; mature home markets",
-    overlay:1, overlayWhy:"A large share of earnings comes from regional associates Singtel does not control, so cash arrives as dividends and depends on their payout decisions",
-    dom:{agency:"S&P", rating:"A+", outlook:"Stable", date:"", action:"Current rating"},
-    global:"Moody's A1/Stable",
-    events:[{lvl:"amber", text:"Linked exposure: Singtel holds large minority stakes in Telkomsel (Telkom Indonesia's mobile arm) and Bharti Airtel, both also in this book"},
-            {lvl:"info", text:"FY26 net profit S$5.6 bn includes one-off gains; underlying net profit S$2.8 bn"},
-            {lvl:"info", text:"STT GDC data-centre acquisition slated to close in 2H 2026; equity-accounted, so Singtel expects only a marginal impact on its financials"}],
-    src:[{t:"FY26 results slides (SGX)", u:"https://links.sgx.com/1.0.0/corporate-announcements/7DAX544PTU347WL1/889653_FY26%20slides.pdf"},
-         {t:"Credit ratings, Singtel investor relations", u:"https://www.singtel.com/about-us/investor-relations/debt-investors/credit-ratings"}]},
-  { id:"telkom", short:"Telkom ID", grp:"Telkom Indonesia", country:"Indonesia", ccy:"IDR tn", name:"Telkom Indonesia", type:"corp", sector:"Telecom", group:"defensive", vol:"std", exposure:200,
-    period:"1H26 (to Jun-26)", ndE:0.4, ndEPrev:null, icr:8.0, rev:75.9, ebitda:37.5, pat:10.6,
-    trig:null, trigText:"No agency trigger in sources reviewed; Fitch expects net leverage of 0.4–0.5x in 2027–28. Interest cover is 1H26 EBITDA (IDR 37.5 tn) over finance costs paid in cash (IDR 4.7 tn).",
-    biz:"Strong", bizWhy:"Indonesia's largest telecom group, 49% EBITDA margin in 1H26; Fitch rates its standalone profile 'a', above the sovereign",
-    overlay:0, overlayWhy:"",
-    dom:{agency:"Fitch", rating:"BBB", outlook:"Negative", date:"2026-10-05", action:"Affirmed; capped at the sovereign"},
-    global:"Standalone credit profile 'a' (from 'a-')",
-    events:[{lvl:"amber", text:"Grade is capped by Indonesia's sovereign rating; Fitch's Negative outlook mirrors the sovereign's"},
-            {lvl:"info", text:"Capex rising to ~23% of revenue from 19%; cash IDR 54.5 tn (Jun-26)"}],
-    src:[{t:"Fitch affirmation, 5 Oct 2026 (Katadata)", u:"https://katadata.co.id/finansial/bursa/6ac3593a7b3e8/fitch-ratings-sorot-telkom-tlkm-ungkap-prospek-kinerja-hingga-margin-ebitda"},
-         {t:"1H26 results (IDX Channel)", u:"https://www.idxchannel.com/market-news/pendapatan-ebitda-hingga-laba-bersih-normalisasi-telkom-tumbuh-kuat-di-semester-i-2026/all"},
-         {t:"1H26 corporate presentation (Telkom)", u:"https://www.telkom.co.id/minio/show/data/lampiran/1786075591827_original_TLKM-1H26-Corporate-Presentation-Infomemo.pdf"}]},
-  { id:"shriram", short:"Shriram", grp:"Shriram", name:"Shriram Finance", type:"nbfc", sector:"NBFC – vehicle & MSME", exposure:280,
-    period:"Sep-26 (Q2 FY27)", size:329022, sizeLabel:"AUM", pat:9998, patLabel:"FY26 PAT",
-    gnpa:4.65, gnpaPrev:4.58, capRatio:33.24, capLabel:"CRAR", capMin:15, gearing:2.16, gearingPrev:null, roa:3.10, roaLabel:"FY26 ROA", loanShare:0.9, ccSens:1.0,
-    aqAdj:0, fund:4.05, fran:4, gov:4,
-    whyQual:"Funding: deposits ~28% of borrowings, LCR 323% (Mar-26), but no CASA. Franchise: #2 retail NBFC. Governance: MUFG 20% with two board seats.",
-    dom:{agency:"CRISIL", rating:"AAA", outlook:"Stable", date:"2026-04-09", action:"Upgraded from AA+"},
-    global:"S&P BBB- · Fitch BBB- · Moody's Baa3",
-    events:[{lvl:"amber", text:"Credit costs to stay above the ~2% long-run target for one or two quarters after a weak monsoon; FY27 AUM growth guidance cut to 15–17%"},
-            {lvl:"info", text:"MUFG invested INR 39,618 cr for 20% (Apr 2026); leverage down to 2.2x (Sep-26)"}],
-    src:[{t:"Investor presentation, Mar 2026", u:"https://cdn.shriramfinance.in/sfl-kalam/files/2026-05/SFL_Corporate-Presentation-March-2026.pdf"},
-         {t:"CRISIL rating rationale, 9 Apr 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/ShriramFinanceLimited_April%2009_%202026_RR_393407.html"},
-         {t:"Q2 FY27 slides (Investing.com)", u:"https://uk.investing.com/news/stock-market-news/shriram-finance-q2-fy27-slides-show-59-profit-surge-aum-tops-rs-33-tn-93CH-4929163"},
-         {t:"Fitch upgrade to BBB-, 14 Apr 2026 (NSE filing)", u:"https://nsearchives.nseindia.com/corporate/Mathew_14042026162052_FitchBSENSEcreditrating14042026.pdf"},
-         {t:"S&P upgrade to BBB- (BondbloX)", u:"https://bondblox.com/news/shriram-finance-upgraded-to-ig-status-of-bbb-by-sp"}]},
-  { id:"bajaj", short:"Bajaj Fin", grp:"Bajaj", name:"Bajaj Finance", type:"nbfc", sector:"NBFC – consumer & SME", exposure:250,
-    period:"Dec-25 (9M FY26, consolidated)", size:484477, sizeLabel:"AUM", pat:13780, patLabel:"9M FY26 PAT",
-    gnpa:1.21, gnpaPrev:0.96, capRatio:null, capLabel:"", capMin:15, gearing:3.7, gearingPrev:3.6, roa:3.7, roaLabel:"RoMA (9M ann.)", loanShare:0.9, ccSens:1.0,
-    aqAdj:-1, aqAdjWhy:"~35% of book in personal and consumer-durable loans",
-    fund:4, fran:5, gov:4,
-    whyQual:"Funding: superior liquidity, positive ALM gaps in all buckets. Franchise: India's largest retail NBFC. Governance: Bajaj Finserv group.",
-    dom:{agency:"CRISIL", rating:"AAA", outlook:"Stable", date:"2026-04-28", action:"Reaffirmed; INR 25,000 cr NCD assigned"},
-    global:"",
-    events:[{lvl:"info", text:"About 35% of the consolidated book is personal and consumer-durable loans, which are more cyclical"}],
-    src:[{t:"CRISIL rating rationale, 28 Apr 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/BajajFinanceLimited_April%2028_%202026_RR_394504.html"}]},
-  { id:"muthoot", short:"Muthoot", grp:"Muthoot", name:"Muthoot Finance", type:"nbfc", sector:"NBFC – gold loans", exposure:120,
-    period:"Dec-25 (9M FY26)", size:164720, sizeLabel:"AUM (cons.)", pat:7209, patLabel:"9M FY26 PAT",
-    gnpa:1.6, gnpaPrev:3.4, capRatio:20.27, capLabel:"Tier 1", capMin:10, gearing:3.9, gearingPrev:3.4, roa:6.1, roaLabel:"RoMA (9M ann.)", loanShare:0.9, ccSens:0.4,
-    aqAdj:0, fund:3, fran:4, gov:4,
-    whyQual:"Funding: wholesale-reliant, 1.23x liquidity cover of 2-month obligations. Franchise: gold-loan leader, South India concentration. Governance: 85-year promoter record.",
-    dom:{agency:"CRISIL", rating:"AA+", outlook:"Stable", date:"2026-03-24", action:"Reaffirmed; INR 12,000 cr NCD assigned"},
-    global:"",
-    events:[{lvl:"amber", text:"Microfinance subsidiary GNPA rose to 4.93% (Dec-25) from 1.82% (Mar-24)"}],
-    src:[{t:"CRISIL rating rationale, 24 Mar 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/MuthootFinanceLimited_March%2024_%202026_RR_390565.html"}]},
-  { id:"indusind", short:"IndusInd", grp:"Hinduja", name:"IndusInd Bank", type:"bank", sector:"Private bank", exposure:100,
-    period:"Jun-26 (Q1 FY27)", size:543394, sizeLabel:"Total assets (Mar-26)", pat:889, patLabel:"FY26 PAT",
-    gnpa:3.25, gnpaPrev:3.43, capRatio:16.1, capLabel:"CET1", capMin:8, gearing:null, gearingPrev:null, roa:0.2, roaLabel:"FY26 ROA", loanShare:0.65, ccSens:0.8,
-    aqAdj:-1, aqAdjWhy:"Microfinance GNPA 19.9% (Mar-26)",
-    fund:3, fran:4, gov:2,
-    whyQual:"Funding: CASA ~30%, below peers; top 20 depositors 15% of deposits. Governance: 2025 derivatives-accounting lapse and CEO exit.",
-    dom:{agency:"CRISIL", rating:"AA+", outlook:"Stable", date:"2026-08-19", action:"Outlook revised from Negative"},
-    global:"",
-    events:[{lvl:"amber", text:"2025 derivatives-accounting lapse: ~INR 1,960 cr cumulative P&L hit; CEO resigned; ratings on watch negative in May 2025"},
-            {lvl:"amber", text:"Microfinance GNPA 19.9% (Mar-26)"},
-            {lvl:"info", text:"Q1 FY27 PAT INR 1,037 cr; ROA recovering to ~0.7% annualised"}],
-    src:[{t:"CRISIL rating rationale, 19 Aug 2026", u:"https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/IndusIndBankLimited_August%2019_%202026_RR_402664.html"},
-         {t:"Business Standard, 8 May 2025", u:"https://www.business-standard.com/companies/news/crisil-puts-indusind-bank-on-rating-watch-amid-audit-derivatives-issue-125050800537_1.html"}]},
-  { id:"mandiri", short:"Mandiri", grp:"Bank Mandiri", country:"Indonesia", ccy:"IDR tn", name:"Bank Mandiri", type:"bank", sector:"State-owned bank", exposure:200,
-    period:"Jun-26 (1H26)", size:1591, sizeLabel:"Loans", pat:28.5, patLabel:"1H26 net profit",
-    gnpa:0.98, gnpaPrev:1.08, capRatio:17.5, capLabel:"CAR (bank-only)", capMin:8, gearing:null, gearingPrev:null, roa:3.1, roaLabel:"1H26 ROA", loanShare:0.65, ccSens:0.8,
-    aqAdj:-1, aqAdjWhy:"Loans growing ~20% a year; loans-at-risk 6.5% at end-2025",
-    fund:4, fran:5, gov:4,
-    whyQual:"Funding: CASA 69%, but LDR up to 95%. Franchise: Indonesia's largest bank, ~22% of system loans (Fitch). Governance: majority state-owned; 78% dividend payout.",
-    dom:{agency:"Fitch", rating:"BBB", outlook:"Negative", date:"2026-04-20", action:"Affirmed; outlook tracks the sovereign"},
-    global:"Fitch viability rating bbb-, government support rating bbb",
-    events:[{lvl:"amber", text:"Fitch's Negative outlook mirrors Indonesia's sovereign outlook"},
-            {lvl:"amber", text:"Loans +19–20% YoY have pushed the loan-to-deposit ratio to 94.9%; CAR (bank-only) 17.5% sits below the 18–20% target"},
-            {lvl:"info", text:"NPL coverage 235%; ROE 22–24%; NIM 4.3–4.4%"}],
-    src:[{t:"Fitch affirmation (Kontan)", u:"https://keuangan.kontan.co.id/news/fitch-pertahankan-rating-bank-mandiri-bmri-di-bbb-outlook-negatif?page=all"},
-         {t:"1H26 results note, Samuel Sekuritas", u:"https://samuel.co.id/wp-content/uploads/2026/08/BMRI_20260807.pdf"},
-         {t:"1H26 results (IDX Channel)", u:"https://www.idxchannel.com/banking/laba-mandiri-bmri-capai-rp285-triliun-naik-25-persen-di-semester-i-2026"}]}
+// ===== Multiverse Credit Desk: published figures only =====
+// m = [label, value, period and basis, source index]. hist = three financial years in Rs crore. src = [name, link].
+const AS_OF="23 Dec 2026";
+const ISSUERS=[
+ {id:"reliance",
+  name:"Reliance Industries",
+  sector:"Energy, telecom & retail",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","AAA","Stable","25 Sep 2026"],
+  glob:[["S&P","A-","Stable","",2],["Moody's","Baa1","Stable","29 May 2026",3],["Fitch","BBB+","Stable","14 Dec 2026",4]],
+  lev:{"v":0.47,"prev":0.59,"vs":"Sep-25","at":"Sep-26","basis":"Company-reported net debt / annualised EBITDA","s":1},
+  trig:{"agency":"CRISIL","lo":2.5,"hi":2.5,"ag":null,"agTxt":"not shown","at":"","txt":"Net debt/EBITDA above 2.5x on a sustained basis","s":0},
+  m:[["Gross revenue","₹3,62,268 cr","Q2 FY27",1],["EBITDA","₹62,409 cr","Q2 FY27",1],["PAT","₹29,550 cr","Q2 FY27",1],["Net debt","₹1,17,140 cr","Sep-26",1],["Net debt / EBITDA","0.47x","Sep-26, company",1],["Capital expenditure","₹38,153 cr","Q2 FY27",5],["Interest cover","7.6x","FY26, CRISIL (7.5x in FY25)",0]],
+  notes:[["S&P's A- is two notches above its India sovereign rating (BBB)",2]],
+  liq:["Cash and liquid investments of ₹2,46,791 cr at June 2026",0],
+  src:[["CRISIL rating rationale, 25 Sep 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/RelianceIndustriesLimited_September%2025_%202026_RR_405969.html"],["Q2 FY27 media release, Reliance","https://www.ril.com/sites/default/files/2026-10/30102026_Media%20Release_RIL_Q2_FY2026-27_Financial_and_Operational_Performance.pdf"],["S&P affirmation","https://www.spglobal.com/ratings/en/regulatory/article/-/view/type/HTML/id/3653660"],["Moody's upgrade, 29 May 2026","https://www.rns-pdf.londonstockexchange.com/rns/2980G_1-2026-5-29.pdf"],["Fitch affirmation, Cbonds, 14 Dec 2026","https://cbonds.com/news/4232797/"],["Q2 FY27 capex, DSIJ","https://insights.dsij.in/dsijarticledetail/reliance-industries-quarterly-results-show-32-per-cent-profit-growth-as-o2c-and-jio-lead"],["Three-year financials and ownership, Screener","https://www.screener.in/company/RELIANCE/consolidated/"]],
+  pf:"Oil refining and chemicals, Jio telecom, retail, and oil and gas.",
+  own:["Promoters 50.44%, Sep-26",6],
+  hist:{"s":6,"rows":[["Revenue",899041,962820,1055780],["Operating profit",162498,165598,179065],["Net profit",79020,81309,95754],["Borrowings",350719,374313,402962],["Cash from operations",158788,178703,192113],["Cash from investing",-113581,-137535,-101089]]}},
+ {id:"ntpc",
+  name:"NTPC",
+  sector:"Power",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","AAA","Stable","19 May 2026"],
+  glob:[["S&P","BBB","","Aug 2025",4],["Moody's","Baa3","","31 Aug 2026",3]],
+  lev:{"v":4.26,"prev":4.49,"vs":"FY24","at":"FY25","basis":"India Ratings' consolidated net debt / EBITDA; FY26 not found","s":1},
+  trigT:{"agency":"CRISIL","txt":"A change in government support or its stake falling below 50%, much weaker plant performance, or large debt-funded capex","s":0},
+  m:[["Revenue","₹54,270 cr","Q2 FY27",2],["EBITDA","₹15,627 cr","Q2 FY27",2],["PAT","₹7,351 cr","Q2 FY27",2],["Net debt / EBITDA","4.26x","FY25, India Ratings",1],["Interest cover","4.57x","FY25, CRISIL (4.62x in FY24)",0]],
+  notes:[["CRISIL assumes the government would support NTPC if it came under stress",0]],
+  liq:["Standalone debt repayments of ₹22,223 cr in FY27 and ₹16,172 cr in FY28",1],
+  src:[["CRISIL rating rationale, 19 May 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/NTPCLimited_May%2019_%202026_RR_396260.html"],["India Ratings release, 20 May 2026","https://www.indiaratings.co.in/pressrelease/83125"],["Q2 FY27 results, Indian PSU","https://indianpsu.com/ntpc-q2-results-fy2027-profit-dividend/"],["Moody's affirmation, ad-hoc-news","https://www.ad-hoc-news.de/boerse/news/nebenwerte/ntpc-stock-softens-as-fy26-profit-hits-new-record-and-dividend-date-nears/70032694"],["S&P upgrade, Business Standard","https://www.business-standard.com/amp/topic/s-p-ratings"],["Three-year financials and ownership, Screener","https://www.screener.in/company/NTPC/consolidated/"]],
+  pf:"Generates power and sells it in bulk, mostly to state utilities.",
+  own:["Government (promoter) 51.10%, Sep-26",5],
+  hist:{"s":5,"rows":[["Revenue",178525,188138,187385],["Operating profit",51469,54355,55438],["Net profit",21332,23953,27546],["Borrowings",237131,250096,271005],["Cash from operations",40099,50488,50902],["Cash from investing",-31456,-45852,-37578]]}},
+ {id:"lt",
+  name:"Larsen & Toubro",
+  sector:"Engineering & construction",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","AAA","Stable","3 Sep 2026"],
+  glob:[["Moody's","Baa1","Stable","6 Jul 2026",2],["S&P","BBB+","Stable","8 May 2024",3]],
+  lev:{"v":-0.17,"prev":0.22,"vs":"Mar-25","at":"Mar-26","basis":"CRISIL-adjusted. A negative figure means surplus cash is larger than debt","s":0},
+  trigT:{"agency":"CRISIL","txt":"A sustained stretch in the working capital cycle, or return on capital employed below 14% on a sustained basis","s":0},
+  m:[["Revenue","₹78,750 cr","Q2 FY27",1],["EBITDA","₹6,845 cr","Q2 FY27",1],["PAT","₹5,202 cr","Q2 FY27, attributable",1],["Net debt / EBITDA","-0.17x","Mar-26, CRISIL (0.22x in Mar-25)",0],["Interest cover","9.6x","FY26 standalone, CRISIL",0]],
+  notes:[["Group borrowings include its lending business, which is why they look high next to CRISIL's leverage figure",4]],
+  liq:["Cash of about ₹12,888 cr at March 2026, excluding financial services",0],
+  src:[["CRISIL rating rationale, 3 Sep 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/LarsenandToubroLimited_September%2003_%202026_RR_404923.html"],["Q2 FY27 note, ICICI Direct","https://mailcontent.icicidirect.com/mailcontent/idirect_lt_q2fy27.pdf"],["Moody's rating, L&T press release","https://www.larsentoubro.com/pressreleases/2026/2026-07-07-larsen-toubro-secures-moodys-baa1-rating"],["S&P rating, Multibagg","https://www.multibagg.ai/market-pulse/articles/lt-moodys-baa1-stable-outlook-cmrauqhun036ro70jxkkhrvcz"],["Three-year financials and ownership, Screener","https://www.screener.in/company/LT/consolidated/"]],
+  pf:"Engineering and construction, plus IT services and lending.",
+  own:["No promoter; domestic institutions 42.85%, Sep-26",4],
+  hist:{"s":4,"rows":[["Revenue",221113,255734,285874],["Operating profit",28758,34551,36345],["Net profit",15547,17673,18954],["Borrowings",116322,132409,125497],["Cash from operations",18266,9151,16741],["Cash from investing",2179,-15479,-11380]],"note":"Borrowings include the lending business."}},
+ {id:"bharti",
+  name:"Bharti Airtel",
+  sector:"Telecom",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","AAA","Stable","17 Jul 2026"],
+  glob:[["S&P","BBB+","Stable","24 Jun 2026",2]],
+  lev:{"v":1.18,"prev":1.63,"vs":"Sep-25","at":"Sep-26","basis":"Company-reported net debt / annualised EBITDA, including leases","s":1},
+  trig:{"agency":"CRISIL","lo":2.5,"hi":2.7,"ag":1.4,"agTxt":"1.4x","at":"FY26","txt":"Net leverage sustaining at 2.5–2.7x after larger-than-expected capex or debt-funded acquisitions","s":0},
+  m:[["Revenue","₹60,878 cr","Q2 FY27",1],["Net income before exceptionals","₹9,015 cr","Q2 FY27",1],["Net debt / EBITDA","1.18x","Sep-26, company",1],["Net debt / EBITDA","1.4x","FY26, CRISIL",0],["Interest cover","11.1x","FY26, CRISIL (8.5x in FY25)",0]],
+  notes:[["S&P rates Bharti one notch above its India sovereign rating (BBB)",2]],
+  src:[["CRISIL rating rationale, 17 Jul 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/BhartiAirtelLimited_July%2017_%202026_RR_399750.html"],["Q2 FY27 results summary, Multibagg","https://www.multibagg.ai/market-pulse/articles/bharti-airtel-q2-income-growth-announcement-cmw3kv9b200aqjk2r5avh2k69"],["S&P research update, 24 Jun 2026","https://www.spglobal.com/ratings/en/regulatory/article/-/view/type/HTML/id/3585463"],["Three-year financials and ownership, Screener","https://www.screener.in/company/BHARTIARTL/consolidated/"]],
+  liq:["Cash of about ₹30,722 cr at March 2026",0],
+  pf:"Mobile, broadband and enterprise telecom in India and Africa.",
+  own:["Promoters 50.07%, Sep-26",3],
+  hist:{"s":3,"rows":[["Revenue",149982,172985,210973],["Operating profit",77893,85060,116514],["Net profit",8558,37481,33823],["Borrowings",215592,213642,195412],["Cash from operations",78898,98332,122230],["Cash from investing",-51089,-60198,-56205]]}},
+ {id:"ultratech",
+  name:"UltraTech Cement",
+  sector:"Cement",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","AAA","Stable","23 Jul 2026"],
+  glob:[["Fitch","BBB-","Stable","17 Nov 2026",2]],
+  lev:{"v":1.26,"prev":0.94,"vs":"Mar-26","at":"Sep-26","basis":"Company-reported net debt / EBITDA","s":1},
+  trig:{"agency":"CRISIL","lo":2,"hi":2,"ag":1.1,"agTxt":"1.1x","at":"FY26","txt":"Net debt/EBITDA above 2.0x on a sustained basis","s":0},
+  m:[["EBITDA","₹3,721 cr","Q2 FY27",3],["PAT","₹1,494 cr","Q2 FY27",3],["Net debt / EBITDA","1.26x","Sep-26, company",1],["Net debt / EBITDA","1.1x","FY26, CRISIL",0],["Interest cover","9.4x","FY26, CRISIL",0]],
+  notes:[["Management says net debt/EBITDA should return below 1.0x by March 2027",1]],
+  src:[["CRISIL rating rationale, 23 Jul 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/UltraTechCementLimited_July%2023_%202026_RR_400697.html"],["Q2 FY27 earnings call, Investing.com","https://ph.investing.com/news/stock-market-news/earnings-call-transcript-ultratech-cement-posts-strong-q2-fy2027-profit-growth-93CH-2635551"],["Fitch affirmation, BSE filing, 17 Nov 2026","https://www.bseindia.com/xml-data/corpfiling/AttachHis/60d02c86-8fd7-4759-a415-fbb4881bd813.pdf"],["Q2 FY27 note, ICICI Direct","https://mailcontent.icicidirect.com/mailcontent/idirect_ultratechcement_q2fy27.pdf"],["Three-year financials and ownership, Screener","https://www.screener.in/company/ULTRACEMCO/consolidated/"]],
+  liq:["Cash of over ₹6,829 cr at June 2026",0],
+  pf:"Cement and ready-mix concrete, part of the Aditya Birla Group.",
+  own:["Promoters 58.48%, Sep-26",4],
+  hist:{"s":4,"rows":[["Revenue",70908,75955,88512],["Operating profit",12979,12547,17004],["Net profit",7004,6040,8188],["Borrowings",11403,24102,23755],["Cash from operations",10898,10673,15316],["Cash from investing",-8789,-15836,-9475]]}},
+ {id:"apsez",
+  name:"Adani Ports & SEZ",
+  sector:"Ports & logistics",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","AAA","Stable","17 Nov 2026"],
+  glob:[["S&P","BBB","Stable","25 Jun 2026",2],["Fitch","BBB-","Stable","",3]],
+  lev:{"v":1.8,"prev":null,"at":"Sep-26","basis":"Company-reported net debt / EBITDA. CRISIL's own figure, which includes leases, is higher at 2.2x","s":1},
+  trig:{"agency":"CRISIL","lo":3,"hi":3,"ag":2.2,"agTxt":"2.2x","at":"FY26 and 1H FY27","txt":"Net debt/EBITDA above 3.0x on a sustained basis, or an adverse event hurting the Adani group's financial flexibility","s":6},
+  m:[["Revenue","₹11,340 cr","Q2 FY27",4],["EBITDA","₹6,807 cr","Q2 FY27",4],["PAT","₹3,682 cr","Q2 FY27",4],["Net debt / EBITDA","1.8x","Sep-26, company",1],["Net debt / EBITDA","2.2x","FY26, CRISIL",6],["Net debt / EBITDA","1.97x","FY25, CRISIL",0],["Interest cover","5.4x","FY26, CRISIL (8.1x in FY25)",6]],
+  notes:[["FY27 capex guidance raised to ₹15,000–17,000 cr from ₹12,000–14,000 cr",4]],
+  src:[["CRISIL rating rationale, 20 Nov 2025","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/AdaniPortsandSpecialEconomicZoneLimited_November%2020_%202025_RR_378594.html"],["APSEZ Q2 FY27 release","https://www.adaniports.com/-/media/project/ports/investor/investor-downloads/operational-highlights/q2-fy27.pdf"],["S&P upgrade, BSE filing, 25 Jun 2026","https://www.bseindia.com/xml-data/corpfiling/AttachHis/3b45f7e9-046c-4256-9076-d1708dd99271.pdf"],["Fitch affirmation, Blacklitt","https://blacklitt.com/insights/india/company/adaniports"],["Q2 FY27 results, Republic","https://www.republicworld.com/initiatives/adani-ports-q2-results-net-profit-rises-18-to-3682-crore-revenue-jumps-24-fy27-guidance-raised-2026-10-28-139871"],["ICRA action and Evos deal, Mcapital","https://mcapital.in/company/adani-ports-and-special-economic-zone"],["CRISIL rating rationale, 17 Nov 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/AdaniPortsandSpecialEconomicZoneLimited_November%2017_%202026_RR_409282.html"],["Three-year financials and ownership, Screener","https://www.screener.in/company/ADANIPORTS/consolidated/"]],
+  levA:{"v":2.2,"prev":1.97,"at":"FY26","vs":"FY25","by":"CRISIL","s":6},
+  ev:["Agreed on 5 Nov 2026 to buy Evos, a European tank storage operator, for €2.56 bn (about ₹27,000 cr). CRISIL says it will be fully debt-funded",6],
+  liq:["Cash of ₹9,483 cr at March 2026, against repayments of ₹5,000–10,000 cr a year to FY29",6],
+  pf:"Runs ports, logistics and an industrial zone at Mundra.",
+  own:["Promoters 66.03%, Sep-26",7],
+  hist:{"s":7,"rows":[["Revenue",26711,30475,38736],["Operating profit",15589,18421,22868],["Net profit",8104,11061,12782],["Borrowings",49470,51621,63566],["Cash from operations",15018,17226,20356],["Cash from investing",-6947,-9788,-13191]]}},
+ {id:"tatasteel",
+  name:"Tata Steel",
+  sector:"Steel",
+  country:"India",
+  type:"corp",
+  dom:["CARE","AA+","Stable","8 Jul 2026"],
+  glob:[["S&P","BBB","Stable","8 Dec 2026",2]],
+  lev:{"v":2.4,"prev":null,"at":"Sep-26","basis":"Company-reported net debt / EBITDA","s":1},
+  trig:{"agency":"CARE","lo":3,"hi":3,"ag":2.41,"agTxt":"2.41x","at":"FY26","txt":"Net debt/PBILDT above 3.0x on a sustained basis","s":0},
+  m:[["Revenue","₹65,436 cr","Q2 FY27",3],["EBITDA","₹10,665 cr","Q2 FY27",1],["PAT attributable","₹3,666 cr","Q2 FY27",3],["Net debt","₹91,423 cr","Sep-26",1],["Net debt / EBITDA","2.4x","Sep-26, company",1],["Interest cover","4.79x","FY26, CARE (3.45x in FY25)",0]],
+  notes:[["Net debt rose by about ₹2,200 cr in the quarter, partly from lease adjustments",4],["India Ratings rates it AAA, one notch above CARE's AA+",5]],
+  src:[["CARE press release, 8 Jul 2026","https://www.careratings.com/upload/CompanyFiles/PR/202607120713_Tata_Steel_Limited.pdf"],["Tata Steel Q2 FY27 presentation","https://www.tatasteel.com/media/26625/2qfy27-results-presentation.pdf"],["S&P affirmation, Cbonds, 8 Dec 2026","https://cbonds.com/news/4223859/"],["Q2 FY27 results, Business Standard","https://www.business-standard.com/companies/quarterly-results/tata-steel-q2-fy27-results-net-profit-india-operations-uk-netherlands-126110700767_1.html"],["Q2 FY27 call highlights, Yahoo Finance","https://finance.yahoo.com/markets/stocks/articles/tata-steel-ltd-stu-hwhg-070527589.html"],["India Ratings release, 2 Dec 2026","https://www.indiaratings.co.in/pressrelease/87457"],["Three-year financials and ownership, Screener","https://www.screener.in/company/TATASTEEL/consolidated/"]],
+  ev:["Proposes to take a 42.47% stake in APL Apollo Tubes for up to ₹26,442 cr, including an open offer",5],
+  liq:["Scheduled repayments of ₹4,300 cr in 2H FY27 and ₹18,700 cr in FY28",5],
+  pf:"Integrated steelmaker with plants in India, the UK and the Netherlands.",
+  own:["Promoters 32.94%, Sep-26",6],
+  hist:{"s":6,"rows":[["Revenue",229171,218543,232140],["Operating profit",22248,25298,34352],["Net profit",-4910,3174,10886],["Borrowings",87082,94801,92382],["Cash from operations",20301,23138,35064],["Cash from investing",-14253,-13611,-14397]]}},
+ {id:"jsw",
+  name:"JSW Steel",
+  sector:"Steel",
+  country:"India",
+  type:"corp",
+  dom:["CARE","AA+","","8 Jul 2026"],
+  glob:[["Moody's","Baa3","Stable","31 Jul 2026",1],["Fitch","BB+","Positive","5 Jul 2026",2]],
+  lev:{"v":1.28,"prev":2.97,"vs":"Sep-25","at":"Sep-26","basis":"Company-reported, last 12 months; net debt excludes leases and revenue acceptances","s":0},
+  m:[["Revenue","₹54,486 cr","Q2 FY27",0],["Adjusted EBITDA","₹9,941 cr","Q2 FY27",0],["PAT","₹5,359 cr","Q2 FY27",0],["Net debt","₹44,482 cr","Sep-26",0],["Net debt / EBITDA","1.28x","Sep-26, company",0]],
+  notes:[["Moody's linked the upgrade to deleveraging after the BPSL stake sale and JFE joint-venture proceeds",4]],
+  src:[["JSW Steel Q2 FY27 press release","https://jsw-steel-s3.s3.ap-south-1.amazonaws.com/jsw-steel-images/uploads/2026/10/Q2FY27-Results-Press-Release.pdf"],["Moody's Baa3, BSE filing, 31 Jul 2026","https://www.bseindia.com/xml-data/corpfiling/AttachHis/78d1b441-3271-4c32-84a4-4f19655ae8fa.pdf"],["Fitch BB+, BSE filing, 6 Jul 2026","https://www.bseindia.com/xml-data/corpfiling/AttachHis/6d2abbc6-f14a-4b63-aaef-e1ec33d070d6.pdf"],["Q2 FY27 slides, Investing.com","https://www.investing.com/news/company-news/jsw-steel-q2-fy27-slides-record-volumes-drive-profit-surge-debt-falls-93CH-4969626"],["Moody's rationale, Multibagg","https://www.multibagg.ai/market-pulse/articles/jsw-steel-moodys-baa3-upgrade-cms8wy3838hep0zo4wgpmrlui"],["CARE upgrade, FilingReader","https://filingreader.com/news-wire/mumbai/2026-07-08/care-ratings-upgrades-jsw-steel-to-aa-plus"],["ICRA upgrade, 30 Jul 2026","https://www.icra.in/Rationale/ShowRationaleReport/?Id=144682"],["Three-year financials and ownership, Screener","https://www.screener.in/company/JSWSTEEL/consolidated/"]],
+  pf:"Integrated steelmaker and flagship of the JSW Group.",
+  own:["Promoters 44.29%, Sep-26",7],
+  hist:{"s":7,"rows":[["Revenue",175006,168824,185470],["Operating profit",28157,22725,29464],["Net profit",8973,3491,25508],["Borrowings",87984,98752,99310],["Cash from operations",12078,20899,25152],["Cash from investing",-14467,-17012,18560]]}},
+ {id:"hindalco",
+  name:"Hindalco Industries",
+  sector:"Aluminium & copper",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","A1+ (CP)","","2 Apr 2026"],
+  glob:[],
+  lev:{"v":1.8,"prev":1.23,"vs":"Sep-25","at":"Sep-26","basis":"Company-reported consolidated net debt / EBITDA","s":1},
+  trig:{"agency":"CRISIL","lo":2.5,"hi":2.7,"ag":2.2,"agTxt":"2.2x","at":"Dec-25","txt":"Net debt/EBITDA rising to 2.5–2.7x","s":0},
+  m:[["Revenue","₹91,708 cr","Q2 FY27",1],["EBITDA","₹13,757 cr","Q2 FY27",1],["PAT","₹7,533 cr","Q2 FY27",1],["Net debt / EBITDA","1.80x","Sep-26, company",1],["Net debt / EBITDA","2.2x","Dec-25, CRISIL (1.7x in Dec-24), includes supplier credit and pensions",0]],
+  notes:[["Subsidiary Novelis reported net leverage of 4.7x at September 2026",2],["Only a short-term (commercial paper) rating is covered by the source used here",0]],
+  src:[["CRISIL rating rationale, 2 Apr 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/HindalcoIndustriesLimited_April%2002_%202026_RR_392071.html"],["Hindalco Q2 FY27 press release","https://www.hindalco.com/media/press-releases/hindalco-results-q2fy27"],["Novelis Q2 FY27, BSE filing","https://www.bseindia.com/xml-data/corpfiling/AttachHis/8feb3f9f-ce4a-43c5-91fd-88a5b42875e7.pdf"],["Three-year financials and ownership, Screener","https://www.screener.in/company/HINDALCO/consolidated/"]],
+  liq:["Liquid investments of about ₹26,000 cr at December 2025, including undrawn Novelis limits",0],
+  pf:"Aluminium and copper, with Novelis making rolled aluminium abroad.",
+  own:["Promoters 34.67%, Sep-26",3],
+  hist:{"s":3,"rows":[["Revenue",215962,238496,274944],["Operating profit",23872,31805,34880],["Net profit",10155,16002,13391],["Borrowings",56356,65642,99165],["Cash from operations",24056,24410,10250],["Cash from investing",-14267,-24609,-25783]]}},
+ {id:"vedanta",
+  name:"Vedanta Ltd",
+  sector:"Metals & mining",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","AA+","Stable","16 Jul 2026"],
+  glob:[["Moody's","Ba2","Positive","30 Nov 2026",2,"parent, Vedanta Resources"]],
+  lev:{"v":0.1,"prev":0.3,"vs":"Jun-26","at":"Sep-26","basis":"Company-reported net debt / EBITDA, after the demerger","s":1},
+  trig:{"agency":"CRISIL","lo":1,"hi":1,"ag":0.7,"agTxt":"0.7x","at":"FY26","txt":"Net debt/EBITDA above 1.0x on a sustained basis","s":0},
+  m:[["Revenue","₹25,812 cr","Q2 FY27",1],["EBITDA","₹9,938 cr","Q2 FY27",1],["PAT","₹6,202 cr","Q2 FY27",1],["Net debt","₹3,675 cr","Sep-26",1],["Net debt / EBITDA","0.1x","Sep-26, company",1],["Interest cover","8.8x","FY26, CRISIL",0]],
+  notes:[["The Moody's rating is on the parent, Vedanta Resources, not on Vedanta Ltd",2],["CRISIL takes the parent's debt and its reliance on group cash into account",0],["For the wider Vedanta group, CRISIL gives net debt/EBITDA of 2.0x at March 2026",0]],
+  src:[["CRISIL rating rationale, 16 Jul 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/VedantaLimited_July%2016_%202026_RR_398566.html"],["Vedanta Q2 FY27 press release","https://www.vedantalimited.com/uploads/investor-overview/financial-results/2027/PressRelease_Q2FY27.pdf"],["Moody's upgrade of the parent, Cbonds, 30 Nov 2026","https://cbonds.com/news/4200439/"],["Three-year financials and ownership, Screener","https://www.screener.in/company/VEDL/consolidated/"]],
+  liq:["Cash of about ₹17,736 cr at March 2026, against scheduled repayments of ₹7,200–7,250 cr in FY27",0],
+  pf:"Natural resources group with a controlling stake in Hindustan Zinc.",
+  own:["Promoters 54.72%, Sep-26",3],
+  hist:{"s":3,"rows":[["Revenue",143727,62717,78437],["Operating profit",35312,18578,23183],["Net profit",7539,20535,25096],["Borrowings",87706,91479,32947],["Cash from operations",35654,39562,39499],["Cash from investing",-13676,-19158,-24134]],"note":"FY25 and FY26 profit lines are restated after the demerger, and FY26 borrowings reflect it, so FY24 is not comparable."}},
+ {id:"tatapower",
+  name:"Tata Power",
+  sector:"Power",
+  country:"India",
+  type:"corp",
+  dom:["CRISIL","AA+","Stable","18 Nov 2026"],
+  glob:[["S&P","BBB","Stable","2 Dec 2026",2],["Moody's","Ba1","Positive","",1]],
+  lev:{"v":3.4,"prev":3.34,"vs":"Mar-26","at":"Sep-26","basis":"Company-reported net debt / underlying EBITDA, trailing 12 months","s":1},
+  trig:{"agency":"CRISIL","lo":4,"hi":4.3,"ag":null,"agTxt":"below 4.0x","at":"FY26","txt":"Adjusted net leverage above 4.0–4.3x on a sustained basis, or a major debt-funded acquisition","s":0},
+  m:[["Revenue","₹19,886 cr","Q2 FY27",3],["PAT","₹1,652 cr","Q2 FY27",3],["Net debt","₹62,681 cr","Sep-26 (₹54,001 cr in Sep-25)",1],["Net debt / EBITDA","3.40x","Sep-26, company",1],["Net debt / EBITDA, before adjustment","4.7x","FY26, CRISIL (3.7x in FY25)",0],["Interest cover","3.1x","FY26, CRISIL (2.9x in FY25)",0]],
+  notes:[["CRISIL's 4.7x includes debt for projects still being built. Its trigger uses a figure adjusted for that debt, which was below 4.0x in FY26",0],["CRISIL cites Tata group support as a source of financial flexibility",0]],
+  src:[["CRISIL rating rationale, 7 Jul 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/TheTataPowerCompanyLimited_July%2007_%202026_RR_399372.html"],["Tata Power Q2 FY27 presentation","https://www.tatapower.com/stock-exchange-compliance/stock-exchange-intimation/2026/analysts-presentation-q2-financial-results-11-11-2026.pdf"],["S&P affirmation, Cbonds, 2 Dec 2026","https://cbonds.com/news/4211033/"],["Q2 FY27 slides, Investing.com","https://www.investing.com/news/company-news/tata-power-q2-fy27-slides-record-profit-clean-energy-expansion-accelerates-93CH-5018990"],["Annual report FY26, leverage at Mar-26","https://www.tatapower.com/html/integrated-annual-report-2026/investors"],["CRISIL reaffirmation, 18 Nov 2026, Mcapital","https://mcapital.in/company/tata-power-company"],["Three-year financials and ownership, Screener","https://www.screener.in/company/TATAPOWER/consolidated/"]],
+  liq:["Unencumbered cash of ₹6,077 cr at March 2026. CRISIL expects FY27 maturities to be refinanced",0],
+  pf:"Generates, transmits and distributes power, with a growing solar business.",
+  own:["Promoters 46.86%, Sep-26",6],
+  hist:{"s":6,"rows":[["Revenue",61449,65478,62429],["Operating profit",10735,12450,13271],["Net profit",4280,4775,5118],["Borrowings",53689,62866,76141],["Cash from operations",12504,12680,5993],["Cash from investing",-8935,-15436,-14129]]}},
+ {id:"hdfcbank",
+  name:"HDFC Bank",
+  sector:"Private bank",
+  country:"India",
+  type:"fi",
+  dom:["India Ratings","AAA","Stable","17 Mar 2026"],
+  glob:[["S&P","BBB","","15 Aug 2025",3],["Moody's","Baa3","Stable","14 Jul 2026",2]],
+  npa:{"v":1.11,"prev":1.24,"vs":"Sep-25","at":"Sep-26","label":"Gross NPA","s":1},
+  cap:{"v":18.9,"label":"Capital adequacy","min":11.9,"at":"Sep-26","s":4},
+  roa:{"v":1.78,"at":"Q2 FY27","s":1},
+  m:[["PAT","₹19,510 cr","Q2 FY27, standalone",4],["Gross NPA","1.11%","Sep-26",1],["Net NPA","0.37%","Sep-26",4],["Capital adequacy","18.9%","Sep-26 (20% a year earlier)",4],["CET1","17.1%","Sep-26",1],["Return on assets","1.78%","Q2 FY27",1]],
+  notes:[],
+  src:[["India Ratings action, SEC filing, 18 Mar 2026","https://www.sec.gov/Archives/edgar/data/1144967/000119312526113140/d103484dex99.htm"],["Q2 FY27 presentation, HDFC Bank","https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/pdf/about-us/financial-results/2026-2027/quarter-2/q2fy27-earnings-presentation.pdf"],["Moody's affirmation, Upstox, 14 Jul 2026","https://upstox.com/news/market-news/stocks/moody-s-affirms-baa3-ratings-for-hdfc-bank-sbi-with-stable-outlook-check-2026-stock-performance/article-196916/"],["S&P upgrades, Business Standard, Aug 2025","https://www.business-standard.com/economy/news/sp-global-upgrades-banks-sbi-hdfc-tata-capital-india-sovereign-rating-bbb-125081600506_1.html"],["Q2 FY27 results, TradingView","https://www.tradingview.com/news/moneycontrol:4f340351b094b:0-hdfc-bank-q2-results-net-profit-rises-4-7-to-rs-19-510-crore-broadly-meets-estimates-asset-quality-improves/"],["Three-year financials and ownership, Screener","https://www.screener.in/company/HDFCBANK/consolidated/"]],
+  pf:"India's largest private-sector bank by assets.",
+  own:["No promoter; foreign institutions 39.39%, Sep-26",5],
+  hist:{"s":5,"rows":[["Revenue",283649,336367,348615],["Net profit",65446,73440,79219],["Borrowings",730615,634606,588485],["Deposits",2376887,2710898,3099638]]}},
+ {id:"icici",
+  name:"ICICI Bank",
+  sector:"Private bank",
+  country:"India",
+  type:"fi",
+  dom:["CRISIL","AAA","Stable","18 Nov 2026"],
+  glob:[["S&P","BBB","Stable","14 Aug 2025",3]],
+  npa:{"v":1.2,"prev":1.58,"vs":"Sep-25","at":"Sep-26","label":"Gross NPA","s":2},
+  cap:{"v":16.68,"label":"Capital adequacy","min":11.7,"at":"Sep-26","s":1},
+  roa:{"v":2.3,"at":"1H FY27, annualised, CRISIL","s":0},
+  trigT:{"agency":"CRISIL","txt":"Much weaker asset quality hurting earnings, or CET1 staying below 11%","s":0},
+  m:[["PAT","₹14,843 cr","Q2 FY27, standalone",1],["Gross NPA","1.20%","Sep-26",2],["Net NPA","0.30%","Sep-26",1],["Capital adequacy","16.68%","Sep-26",1],["CET1","16.01%","Sep-26",1],["Return on assets","2.3%","1H FY27, annualised, CRISIL",0]],
+  notes:[],
+  liq:["Liquidity coverage ratio of 124% at September 2026",0],
+  src:[["CRISIL rating rationale, 18 Nov 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/ICICIBankLimited_November%2018_%202026_RR_409651.html"],["Q2 FY27 results, SEC filing","https://www.sec.gov/Archives/edgar/data/1103838/000095010326015987/dp255170_6k.htm"],["Q2 FY27 slides, Investing.com","https://www.investing.com/news/company-news/icici-bank-q22027-slides-23-profit-growth-amid-margin-pressure-93CH-4955420"],["S&P upgrade, NSE filing, Aug 2025","https://nsearchives.nseindia.com/corporate/ICICI2022_14082025235903_NSEBSE_14082025.pdf"],["Sep-25 gross NPA, Business Standard","https://www.business-standard.com/markets/capital-market-news/icici-bank-q2-pat-rises-5-yoy-to-rs-12-359-crore-125102000178_1.html"],["Three-year financials and ownership, Screener","https://www.screener.in/company/ICICIBANK/consolidated/"]],
+  pf:"Second-largest private bank, with insurance and asset management arms.",
+  own:["No promoter; domestic institutions 41.77%, Sep-26",5],
+  hist:{"s":5,"rows":[["Revenue",159516,186331,195218],["Net profit",46081,54569,57936],["Borrowings",207428,218883,220264],["Deposits",1443580,1641637,1830020]]}},
+ {id:"sbi",
+  name:"State Bank of India",
+  sector:"State-owned bank",
+  country:"India",
+  type:"fi",
+  dom:["CRISIL","AAA","Stable","24 Jul 2026"],
+  glob:[["S&P","BBB","","15 Aug 2025",3],["Moody's","Baa3","Stable","14 Jul 2026",2]],
+  npa:{"v":1.39,"prev":1.73,"vs":"Sep-25","at":"Sep-26","label":"Gross NPA","s":4},
+  cap:{"v":16.09,"label":"Capital adequacy","min":null,"at":"Sep-26","s":1},
+  roa:{"v":1.14,"at":"1H FY27","s":1},
+  trigT:{"agency":"CRISIL","txt":"A change in expected government support, or gross NPAs crossing 10% and hurting profit","s":0},
+  m:[["PAT","₹23,038 cr","Q2 FY27, standalone",1],["Gross NPA","1.39%","Sep-26",4],["Net NPA","0.36%","Sep-26",4],["Capital adequacy","16.09%","Sep-26",1],["Return on assets","1.14%","1H FY27",1]],
+  notes:[["CRISIL factors in support from the Government of India, which owned 55.03% in March 2026",0]],
+  liq:["Liquidity coverage ratio of 124.32% at March 2026",0],
+  src:[["CRISIL rating rationale, 24 Jul 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/StateBankofIndia_July%2024_%202026_RR_400918.html"],["Q2 FY27 call highlights, GuruFocus","https://www.gurufocus.com/news/9168763/state-bank-of-india-sbkff-q2-2027-earnings-call-highlights-record-profit-twodecadelow-npas-and-a-digital-productivity-leap"],["Moody's affirmation, Upstox, 14 Jul 2026","https://upstox.com/news/market-news/stocks/moody-s-affirms-baa3-ratings-for-hdfc-bank-sbi-with-stable-outlook-check-2026-stock-performance/article-196916/"],["S&P upgrades, Business Standard, Aug 2025","https://www.business-standard.com/economy/news/sp-global-upgrades-banks-sbi-hdfc-tata-capital-india-sovereign-rating-bbb-125081600506_1.html"],["Q2 FY27 results, Taza Pulse","https://tazapulse.com/sbi-q2-results-net-profit-rises-14-to-rs-23038-crore/"],["Three-year financials and ownership, Screener","https://www.screener.in/company/SBIN/consolidated/"]],
+  pf:"India's largest bank, majority-owned by the government.",
+  own:["Government (promoter) 55.45%, Sep-26",5],
+  hist:{"s":5,"rows":[["Revenue",439189,490313,514933],["Net profit",69543,80523,86666],["Borrowings",639610,610857,777302],["Deposits",4966537,5439898,6043097]]}},
+ {id:"indusind",
+  name:"IndusInd Bank",
+  sector:"Private bank",
+  country:"India",
+  type:"fi",
+  dom:["CRISIL","AA+","Stable","19 Aug 2026"],
+  glob:[["Moody's","Ba1","Stable","21 May 2026",2]],
+  npa:{"v":2.73,"prev":3.6,"vs":"Sep-25","at":"Sep-26","label":"Gross NPA","s":1},
+  cap:{"v":16.59,"label":"Capital adequacy","min":11.5,"at":"Sep-26","s":1},
+  roa:{"v":0.87,"at":"Q2 FY27, annualised","s":3},
+  m:[["PAT","₹1,242 cr","Q2 FY27 (loss of ₹437 cr a year earlier)",1],["Gross NPA","2.73%","Sep-26",1],["Net NPA","0.83%","Sep-26",1],["Capital adequacy","16.59%","Sep-26 (17.10% in Sep-25)",1],["CET1","15.55%","Sep-26",1],["Return on assets","0.87%","Q2 FY27, annualised",3]],
+  notes:[["2025 derivatives-accounting lapse led to the CEO's exit and a CRISIL rating watch",4]],
+  src:[["CRISIL rating rationale, 19 Aug 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/IndusIndBankLimited_August%2019_%202026_RR_402664.html"],["Q2 FY27 results, PSU Connect","https://www.psuconnect.in/financial/indusind-bank-q2-results-pat-at-1-242-cr-gross-npa-improves-to-2-73"],["Moody's outlook change, Business Standard, 21 May 2026","https://www.business-standard.com/markets/capital-market-news/indusind-bank-receives-affirmation-in-credit-ratings-from-moody-s-126052101452_1.html"],["Q2 FY27 presentation summary, Investywise","https://www.investywise.com/indusind-bank-investor-presentation-on-q2-fy27-financial-results"],["CRISIL rating watch, Business Standard, 8 May 2025","https://www.business-standard.com/companies/news/crisil-puts-indusind-bank-on-rating-watch-amid-audit-derivatives-issue-125050800537_1.html"],["Three-year financials and ownership, Screener","https://www.screener.in/company/INDUSINDBK/consolidated/"]],
+  liq:["Average liquidity coverage ratio of 127% in the June 2026 quarter",0],
+  trigT:{"agency":"CRISIL","txt":"Weaker asset quality or earnings, or CET1 staying below 11%","s":0},
+  pf:"Private bank with large vehicle and microfinance books.",
+  own:["Promoters 15.82%, Sep-26",5],
+  hist:{"s":5,"rows":[["Revenue",45748,48668,46251],["Net profit",8977,2576,889],["Borrowings",47611,53704,42789],["Deposits",384586,410862,399931]]}},
+ {id:"bajaj",
+  name:"Bajaj Finance",
+  sector:"NBFC: consumer & SME",
+  country:"India",
+  type:"fi",
+  dom:["CRISIL","AAA","Stable","28 Apr 2026"],
+  glob:[["S&P","BBB","Stable","14 Aug 2025",2]],
+  npa:{"v":1.06,"prev":1.24,"vs":"Sep-25","at":"Sep-26","label":"Gross NPA","s":1},
+  cap:{"v":20.33,"label":"Capital adequacy","min":15,"at":"Sep-26","s":1},
+  roa:{"v":4.6,"at":"Q2 FY27, annualised","s":1},
+  m:[["Assets under management","₹5,84,624 cr","Sep-26",3],["PAT","₹6,367 cr","Q2 FY27",3],["Gross NPA","1.06%","Sep-26",1],["Net NPA","0.42%","Sep-26",3],["Capital adequacy","20.33%","Sep-26 (Tier 1: 19.43%)",1],["Return on assets","4.6%","Q2 FY27, annualised",1]],
+  notes:[["CRISIL notes about 35% of the book is personal and consumer-durable loans",0]],
+  src:[["CRISIL rating rationale, 28 Apr 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/BajajFinanceLimited_April%2028_%202026_RR_394504.html"],["Q2 FY27 results, BSE filing","https://www.bseindia.com/xml-data/corpfiling/AttachHis/e7c0f169-e396-4a7d-a57d-b1f7c47f6290.pdf"],["S&P upgrade, NSE filing, Aug 2025","https://nsearchives.nseindia.com/corporate/BAJFINANCE_15082025132143_BFL_Intimation_for_Credit_Rating_Signed.pdf"],["Q2 FY27 results, Kotak Neo","https://www.kotakneo.com/news/stocks/bajaj-finance-share-price-and-q2-fy-27-results/"],["Three-year financials and ownership, Screener","https://www.screener.in/company/BAJFINANCE/consolidated/"]],
+  liq:["Unencumbered liquidity of ₹39,372 cr at February 2026",0],
+  trigT:{"agency":"CRISIL","txt":"Weaker asset quality taking return on managed assets below 2.0%, or a significant rise in leverage","s":0},
+  pf:"Consumer, SME and commercial lender that also takes deposits.",
+  own:["Promoters 54.67%, Sep-26",4],
+  hist:{"s":4,"rows":[["Revenue",54972,68832,81985],["Net profit",14451,16779,19332],["Borrowings",293346,361249,435112]]}},
+ {id:"shriram",
+  name:"Shriram Finance",
+  sector:"NBFC: vehicle & MSME",
+  country:"India",
+  type:"fi",
+  dom:["CRISIL","AAA","Stable","17 Dec 2026"],
+  glob:[["S&P","BBB-","","",3],["Moody's","Baa3","Stable","10 May 2026",4],["Fitch","BBB-","Stable","14 Apr 2026",2]],
+  npa:{"v":4.65,"prev":4.58,"vs":"prior period","at":"Sep-26","label":"Gross NPA","s":1},
+  cap:{"v":33.24,"label":"Capital adequacy","min":15,"at":"Sep-26","s":1},
+  roa:{"v":3.1,"at":"FY26","s":0},
+  m:[["Assets under management","₹3,29,022 cr","Sep-26",1],["PAT","₹9,998 cr","FY26",0],["Gross NPA","4.65%","Sep-26",1],["Capital adequacy","33.24%","Sep-26",1],["Return on assets","3.1%","FY26",0],["Gearing","2.1x","Sep-26, CRISIL (3.8x in Mar-26)",6]],
+  notes:[["MUFG invested ₹39,618 cr for a 20% stake in April 2026",0]],
+  src:[["Investor presentation, Mar 2026","https://cdn.shriramfinance.in/sfl-kalam/files/2026-05/SFL_Corporate-Presentation-March-2026.pdf"],["Q2 FY27 slides, Investing.com","https://uk.investing.com/news/stock-market-news/shriram-finance-q2-fy27-slides-show-59-profit-surge-aum-tops-rs-33-tn-93CH-4929163"],["Fitch upgrade, NSE filing, 14 Apr 2026","https://nsearchives.nseindia.com/corporate/Mathew_14042026162052_FitchBSENSEcreditrating14042026.pdf"],["S&P upgrade, BondbloX","https://bondblox.com/news/shriram-finance-upgraded-to-ig-status-of-bbb-by-sp"],["Moody's upgrade, TipRanks","https://www.tipranks.com/news/company-announcements/moodys-lifts-shriram-finance-to-investment-grade-after-mufgs-equity-infusion"],["CRISIL rating rationale, 9 Apr 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/ShriramFinanceLimited_April%2009_%202026_RR_393407.html"],["CRISIL rating rationale, 17 Dec 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/ShriramFinanceLimited_December%2017_%202026_RR_399281.html"],["Three-year financials and ownership, Screener","https://www.screener.in/company/SHRIRAMFIN/consolidated/"]],
+  liq:["Unencumbered liquidity of ₹22,963 cr and a liquidity coverage ratio of 303.84% at September 2026",6],
+  trigT:{"agency":"CRISIL","txt":"Weaker asset quality with return on managed assets staying below 2.5%, or a significant rise in gearing","s":6},
+  pf:"Finances used and new commercial vehicles and small businesses.",
+  own:["Promoters 20.30%, Sep-26",7],
+  hist:{"s":7,"rows":[["Revenue",36388,43941,48135],["Net profit",7399,9576,10024],["Borrowings",195496,234197,250692]]}},
+ {id:"tatacap",
+  name:"Tata Capital",
+  sector:"NBFC: retail & SME",
+  country:"India",
+  type:"fi",
+  dom:["CRISIL","AAA","Stable","6 Nov 2026"],
+  glob:[["S&P","BBB","Stable","14 Aug 2025",3]],
+  npa:{"v":1.9,"prev":2.2,"vs":"Sep-25","at":"Sep-26","label":"Gross Stage 3","s":1},
+  cap:{"v":17.3,"label":"Capital adequacy","min":15,"at":"Sep-26, standalone","s":4},
+  roa:{"v":2.3,"at":"Q2 FY27, annualised","s":2},
+  trigT:{"agency":"CRISIL","txt":"A downgrade of Tata Sons, less support from it, or gross Stage 3 assets staying above 6%","s":0},
+  m:[["Assets under management","₹3,08,030 cr","Sep-26",2],["PAT","₹1,660 cr","Q2 FY27",2],["Gross Stage 3 loans","1.9%","Sep-26",1],["Net Stage 3 loans","0.8%","Sep-26",1],["Capital adequacy","17.3%","Sep-26, standalone (CET1: 14.7%)",4],["Gearing","5.5x","Sep-26, CRISIL (5.3x in Mar-26)",0]],
+  notes:[["The rating relies on support from Tata Sons",0]],
+  liq:["Unencumbered liquidity of ₹15,287 cr at September 2026, plus ₹13,252 cr of undrawn loans",0],
+  src:[["CRISIL rating rationale, 6 Nov 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/TataCapitalLimited_November%2006_%202026_RR_409474.html"],["Q2 FY27 slides, Investing.com","https://za.investing.com/news/stock-market-news/tata-capital-q2-fy27-slides-profit-surges-51-aum-crosses-inr-3-lakh-cr-93CH-4528686"],["Q2 FY27 presentation, Tata Capital","https://www.tatacapital.com/content/dam/tata-capital/pdf/investors-and-financial-reports/stock-exchange/Investor-Presentation-on-Unaudited-Standalone-and-Consolidated-Financial-Results-for-Quarter-and-Half-Year-ended-September-2026.pdf"],["S&P upgrade, Tata Capital filing, Aug 2025","https://www.tatacapital.com/tamil/content/dam/tata-capital/pdf/investors-and-financial-reports/stock-exchange/revision-in-outlook-by-s-and-p-global-ratings.pdf"],["Q2 FY27 call highlights, GuruFocus","https://www.gurufocus.com/news/9149637/tata-capital-ltd-nsetatacap-q2-2027-earnings-call-highlights-aum-crosses-inr3-lakh-crore-as-pat-jumps-51"],["Three-year financials and ownership, Screener","https://www.screener.in/company/TATACAP/consolidated/"]],
+  pf:"Tata Group's lender to retail, SME and corporate borrowers.",
+  own:["Promoters 85.41%, Sep-26",5],
+  hist:{"s":5,"rows":[["Revenue",18178,28322,31566],["Net profit",3327,3655,4891],["Borrowings",148512,208851,236376]]}},
+ {id:"chola",
+  name:"Cholamandalam Finance",
+  sector:"NBFC: vehicle & home loans",
+  country:"India",
+  type:"fi",
+  dom:["ICRA","AA+","Positive","2 Sep 2026"],
+  glob:[],
+  npa:{"v":4.44,"prev":4.57,"vs":"Sep-25","at":"Sep-26","label":"Gross NPA","s":2},
+  cap:{"v":20.62,"label":"Capital adequacy","min":15,"at":"Sep-26","s":1},
+  roa:null,
+  m:[["Assets under management","₹2,68,009 cr","Sep-26",1],["PAT","₹1,630 cr","Q2 FY27",1],["Gross NPA","4.44%","Sep-26, RBI norms",2],["Net NPA","2.92%","Sep-26, RBI norms",2],["Capital adequacy","20.62%","Sep-26 (Tier 1: 16.02%)",1],["Gearing","7.2x","Jun-26, CARE",3]],
+  notes:[["The board approved raising up to ₹5,000 cr by selling shares to institutions",1]],
+  src:[["ICRA rating rationale, 2 Sep 2026","https://www.icra.in/Rating/ShowRationalReportFilePdfViewer/145427"],["Q2 FY27 results, Elets BFSI","https://bfsi.eletsonline.com/cholamandalam-q2-fy27-profit-41-percent-1630-crore-disbursements-47-percent-5000-crore-qip/"],["Q2 FY27 presentation summary, Kalkine","https://www.kalkine.co.in/article/announcements/cholamandalam-investment-nsecholafin-what-did-its-q2-fy27-investor-presentation-reveal"],["CARE press release, Aug 2026","https://www.careratings.com/upload/CompanyFiles/PR/202608120859_Cholamandalam_Investment_and_Finance_Company_Limited.pdf"],["Three-year financials and ownership, Screener","https://www.screener.in/company/CHOLAFIN/consolidated/"]],
+  pf:"Murugappa Group lender: vehicles, home loans and loans against property.",
+  own:["Promoters 48.93%, Sep-26",4],
+  hist:{"s":4,"rows":[["Revenue",19163,25890,31120],["Net profit",3420,4263,5233],["Borrowings",134475,175036,211070]]}},
+ {id:"muthoot",
+  name:"Muthoot Finance",
+  sector:"NBFC: gold loans",
+  country:"India",
+  type:"fi",
+  dom:["CRISIL","AA+","Stable","24 Mar 2026"],
+  glob:[["S&P","BB+","Stable","3 Dec 2026",2],["Fitch","BB+","Stable","17 Aug 2026",3]],
+  npa:{"v":3.87,"prev":2.25,"vs":"Sep-25","at":"Sep-26","label":"Gross Stage 3","s":1},
+  cap:{"v":19.81,"label":"Capital adequacy","min":15,"at":"Sep-26","s":4},
+  roa:{"v":6.62,"at":"Q2 FY27","s":5},
+  m:[["Gold loan AUM","₹1,78,956 cr","Sep-26, standalone",5],["PAT","₹2,977 cr","Q2 FY27, standalone",5],["Gross Stage 3 loans","3.87%","Sep-26 (2.28% in Jun-26)",1],["Net Stage 3 loans","3.41%","Sep-26",1],["Capital adequacy","19.81%","Sep-26 (Tier 1: 19.04%)",4],["Return on assets","6.62%","Q2 FY27",5]],
+  notes:[["Stage 2 loans rose to ₹23,467 cr from ₹1,876 cr in one quarter; IDBI Capital says part of the rise came from borrower-level classification",1],["Quarterly impairment charge rose to ₹515 cr from ₹51 cr",4]],
+  src:[["CRISIL rating rationale, 24 Mar 2026","https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/MuthootFinanceLimited_March%2024_%202026_RR_390565.html"],["Q2 FY27 review, IDBI Capital","https://idbicapital.com/InstitutionReports/Uploads/MUTH_RR_02112026.pdf"],["S&P affirmation, Cbonds, 3 Dec 2026","https://cbonds.com/news/4214601/"],["Fitch affirmation, Informist, 17 Aug 2026","https://informistmedia.com/MoneyWire/57900/Fitch-affirms-Muthoot-Finance-long-term-issuer-ratings-at-BB-"],["Q2 FY27 presentation, 2Slides","https://2slides.com/gallery/muthoot-finance-q2-fy27-earnings-presentation"],["Q2 FY27 figures, The Rational Investor","https://therationalinvestor.in/blog/how-to-value-banks-gold-loan-companies"],["Three-year financials and ownership, Screener","https://www.screener.in/company/MUTHOOTFIN/consolidated/"]],
+  liq:["Liquidity balance of ₹14,971 cr at January 2026",0],
+  trigT:{"agency":"CRISIL","txt":"Much weaker asset quality in its non-gold businesses, or Tier 1 capital below 15%","s":0},
+  pf:"Lends against household gold jewellery.",
+  own:["Promoters 73.35%, Sep-26",6],
+  hist:{"s":6,"rows":[["Revenue",15062,20214,31209],["Net profit",4468,5352,10607],["Borrowings",68125,99383,151806]]}},
+ {id:"bhp",
+  name:"BHP Group",
+  sector:"Diversified mining",
+  country:"Australia",
+  type:"corp",
+  dom:null,
+  glob:[["Moody's","A1","Stable","",2],["Fitch","A","Stable","",2]],
+  lev:{"v":0.26,"prev":null,"at":"Jun-26","basis":"Calculated: net debt US$8.7 bn ÷ underlying EBITDA US$32.95 bn","s":1},
+  m:[["Revenue","US$58.8 bn","FY26",0],["Underlying EBITDA","US$32.95 bn","FY26",0],["Attributable profit","US$9.8 bn","FY26",0],["Net debt","US$8.7 bn","Jun-26 (US$12.9 bn in Jun-25)",0]],
+  notes:[["US$3.37 bn exceptional loss in FY26, mainly the Samarco dam settlement and Jansen potash impairment",0]],
+  src:[["FY26 results, SEC filing","https://www.sec.gov/Archives/edgar/data/0000811809/000119312526355840/d54971d6k.htm"],["FY26 results release, BHP","https://www.bhp.com/news/media-centre/releases/2026/08/bhp-results-for-the-full-year-ended-30-june-2026"],["Credit ratings, BHP","https://www.bhp.com/investors/debt-investors/debt-investors"]],
+  pf:"Iron ore, copper and metallurgical coal."},
+ {id:"singtel",
+  name:"Singtel",
+  sector:"Telecom",
+  country:"Singapore",
+  type:"corp",
+  dom:null,
+  glob:[["S&P","A+","Stable","",1],["Moody's","A1","Stable","",1]],
+  lev:{"v":1.3,"prev":1.5,"vs":"Mar-25","at":"Mar-26","basis":"Company measure: net debt / (EBITDA + associates' pre-tax profit)","s":0},
+  m:[["Revenue","S$14.3 bn","FY26",0],["EBITDA","S$3.8 bn","FY26",0],["Net profit","S$5.6 bn","FY26, includes one-off gains",0],["Net debt / EBITDA","1.3x","Mar-26, company",0]],
+  notes:[["Holds large minority stakes in Bharti Airtel and in Telkomsel, Telkom Indonesia's mobile arm; both groups are also covered here",0]],
+  src:[["FY26 results slides, SGX","https://links.sgx.com/1.0.0/corporate-announcements/7DAX544PTU347WL1/889653_FY26%20slides.pdf"],["Credit ratings, Singtel","https://www.singtel.com/about-us/investor-relations/debt-investors/credit-ratings"]],
+  pf:"Singapore's largest telecom group, with stakes across Asia."},
+ {id:"telkom",
+  name:"Telkom Indonesia",
+  sector:"Telecom",
+  country:"Indonesia",
+  type:"corp",
+  dom:null,
+  glob:[["Fitch","BBB","Negative","2 Oct 2026",0]],
+  lev:null,
+  m:[["Revenue","IDR 75.9 tn","1H26",1],["EBITDA","IDR 37.5 tn","1H26",1],["Net profit","IDR 10.6 tn","1H26",1]],
+  notes:[["Fitch raised the standalone credit profile to 'a' from 'a-', but the rating stays limited by Indonesia's BBB",0]],
+  src:[["Fitch affirmation, Traders Union, 2 Oct 2026","https://tradersunion.com/news/financial-news/show/3627989-telkom-bbb-rating-fitch-upgrade/"],["1H26 presentation, Telkom","https://www.telkom.co.id/minio/show/data/lampiran/1786075591827_original_TLKM-1H26-Corporate-Presentation-Infomemo.pdf"]],
+  pf:"Indonesia's state-controlled telecom group."},
+ {id:"mandiri",
+  name:"Bank Mandiri",
+  sector:"State-owned bank",
+  country:"Indonesia",
+  type:"fi",
+  dom:null,
+  glob:[["Fitch","BBB","Negative","20 Apr 2026",0]],
+  npa:{"v":0.98,"prev":1.08,"vs":"Jun-25","at":"Jun-26","label":"Gross NPL","s":1},
+  cap:{"v":17.5,"label":"Capital adequacy","min":null,"at":"Jun-26, bank only","s":1},
+  roa:{"v":3.1,"at":"1H26","s":1},
+  m:[["Loans","IDR 1,591 tn","Jun-26",1],["Net profit","IDR 28.5 tn","1H26",2],["Gross NPL","0.98%","Jun-26",1],["Capital adequacy","17.5%","Jun-26, bank only",1],["Return on assets","3.1%","1H26",1]],
+  notes:[["Fitch's Negative outlook follows Indonesia's sovereign outlook",0]],
+  src:[["Fitch affirmation, Kontan","https://keuangan.kontan.co.id/news/fitch-pertahankan-rating-bank-mandiri-bmri-di-bbb-outlook-negatif?page=all"],["1H26 results note, Samuel Sekuritas","https://samuel.co.id/wp-content/uploads/2026/08/BMRI_20260807.pdf"],["1H26 results, IDX Channel","https://www.idxchannel.com/banking/laba-mandiri-bmri-capai-rp285-triliun-naik-25-persen-di-semester-i-2026"]],
+  pf:"One of Indonesia's largest banks, state-owned."}
 ];
-BORROWERS.forEach(b => { b.country = b.country || "India"; b.ccy = b.ccy || "INR cr"; });
-const regionOf = b => (b.country === "India" ? "India" : "APAC ex-India");
-
-const ACTIONS = [
-  {d:"2026-10-05", n:"Telkom Indonesia", a:"Fitch", t:"BBB/Negative affirmed, capped at the sovereign; standalone profile raised to 'a' from 'a-'", dir:"flat"},
-  {d:"2026-04-20", n:"Bank Mandiri", a:"Fitch", t:"BBB/Negative affirmed; outlook mirrors Indonesia's sovereign", dir:"flat"},
-  {d:"2026-08-19", n:"IndusInd Bank", a:"CRISIL", t:"AA+ outlook revised to Stable from Negative", dir:"up"},
-  {d:"2026-07-31", n:"JSW Steel", a:"Moody's", t:"Upgraded to Baa3 from Ba1 (Stable): investment grade", dir:"up"},
-  {d:"2026-07-23", n:"UltraTech Cement", a:"CRISIL", t:"AAA/Stable reaffirmed; INR 2,000 cr NCD assigned", dir:"flat"},
-  {d:"2026-07-17", n:"Bharti Airtel", a:"CRISIL", t:"AAA/Stable reaffirmed", dir:"flat"},
-  {d:"2026-07-16", n:"Vedanta Ltd", a:"CRISIL", t:"Upgraded to AA+/Stable from AA; watch resolved after demerger", dir:"up"},
-  {d:"2026-07-08", n:"JSW Steel", a:"CARE", t:"Upgraded to AA+ from AA after BPSL–JFE deleveraging", dir:"up"},
-  {d:"2026-07-08", n:"Tata Steel", a:"CARE", t:"AA+/Stable reaffirmed", dir:"flat"},
-  {d:"2026-07-07", n:"Tata Power", a:"CRISIL", t:"AA+/Stable reaffirmed; INR 1,500 cr NCD assigned", dir:"flat"},
-  {d:"2026-05-10", n:"Shriram Finance", a:"Moody's", t:"Upgraded to Baa3 from Ba1 (Stable) after MUFG infusion", dir:"up"},
-  {d:"2026-04-28", n:"Bajaj Finance", a:"CRISIL", t:"AAA/Stable; INR 25,000 cr NCD assigned, CP raised to INR 40,000 cr", dir:"flat"},
-  {d:"2026-04-14", n:"Shriram Finance", a:"Fitch", t:"Upgraded to BBB-/Stable", dir:"up"},
-  {d:"2026-04-09", n:"Shriram Finance", a:"CRISIL", t:"Upgraded to AAA/Stable from AA+", dir:"up"},
-  {d:"2026-04-02", n:"Hindalco Industries", a:"CRISIL", t:"A1+ reaffirmed on INR 2,000 cr CP", dir:"flat"},
-  {d:"2026-03-24", n:"Muthoot Finance", a:"CRISIL", t:"AA+/Stable; INR 12,000 cr NCD assigned", dir:"flat"},
-  {d:"2025-11-20", n:"Adani Ports & SEZ", a:"CRISIL", t:"AAA/Stable reaffirmed", dir:"flat"}
+const SOV_SRC="https://marketpricechecklive.in/country-ratings", IDN_SRC="https://www.atlasbig.com/finance/credit-ratings-by-country";
+const SOVEREIGNS=[["India",[["S&P","BBB","Stable"],["Moody's","Baa3","Stable"],["Fitch","BBB-","Stable"]],SOV_SRC],["Indonesia",[["S&P","BBB","Stable"],["Moody's","Baa2","Negative"],["Fitch","BBB","Negative"]],IDN_SRC]];
+// date, issuer id, agency, text, direction, source index
+const ACTIONS=[
+ ["2026-12-17","shriram","CRISIL","AAA / Stable reaffirmed","flat",6],
+ ["2026-12-14","reliance","Fitch","BBB+ / Stable affirmed","flat",4],
+ ["2026-12-08","tatasteel","S&P","BBB / Stable affirmed","flat",2],
+ ["2026-12-03","muthoot","S&P","BB+ / Stable affirmed","flat",2],
+ ["2026-12-02","tatasteel","India Ratings","AAA / Stable affirmed","flat",5],
+ ["2026-12-02","tatapower","S&P","BBB / Stable affirmed","flat",2],
+ ["2026-11-30","vedanta","Moody's","Parent Vedanta Resources upgraded to Ba2 from Ba3, outlook Positive","up",2],
+ ["2026-11-18","icici","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-11-18","tatapower","CRISIL","AA+ / Stable reaffirmed","flat",5],
+ ["2026-11-17","apsez","CRISIL","AAA / Stable reaffirmed","flat",6],
+ ["2026-11-17","apsez","ICRA","AAA / Stable reaffirmed","flat",5],
+ ["2026-11-17","ultratech","Fitch","BBB- / Stable affirmed","flat",2],
+ ["2026-11-06","tatacap","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-10-02","telkom","Fitch","BBB / Negative affirmed; standalone profile raised to 'a' from 'a-'","flat",0],
+ ["2026-09-25","reliance","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-09-03","lt","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-09-02","chola","ICRA","AA+ / Positive reaffirmed","flat",0],
+ ["2026-08-31","ntpc","Moody's","Baa3 affirmed","flat",3],
+ ["2026-08-19","indusind","CRISIL","AA+ outlook revised to Stable from Negative","up",0],
+ ["2026-08-17","muthoot","Fitch","BB+ / Stable affirmed","flat",3],
+ ["2026-07-31","jsw","Moody's","Upgraded to Baa3 from Ba1, outlook Stable","up",1],
+ ["2026-07-30","jsw","ICRA","Upgraded to AA+ / Stable","up",6],
+ ["2026-07-24","sbi","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-07-23","ultratech","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-07-17","bharti","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-07-16","vedanta","CRISIL","Upgraded to AA+ / Stable from AA","up",0],
+ ["2026-07-14","hdfcbank","Moody's","Baa3 / Stable affirmed","flat",2],
+ ["2026-07-14","sbi","Moody's","Baa3 / Stable affirmed","flat",2],
+ ["2026-07-08","tatasteel","CARE","AA+ / Stable reaffirmed","flat",0],
+ ["2026-07-08","jsw","CARE","Upgraded to AA+ from AA","up",5],
+ ["2026-07-06","lt","Moody's","First rating assigned: Baa1 / Stable","flat",2],
+ ["2026-07-05","jsw","Fitch","Upgraded to BB+ from BB, outlook Positive","up",2],
+ ["2026-06-25","apsez","S&P","Upgraded to BBB from BBB-, outlook Stable","up",2],
+ ["2026-06-24","bharti","S&P","Upgraded to BBB+ from BBB, outlook Stable","up",2],
+ ["2026-05-29","reliance","Moody's","Upgraded to Baa1 from Baa2, outlook Stable","up",3],
+ ["2026-05-21","indusind","Moody's","Ba1 affirmed; outlook revised to Stable from Negative","up",2],
+ ["2026-05-19","ntpc","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-05-10","shriram","Moody's","Upgraded to Baa3 from Ba1, outlook Stable","up",4],
+ ["2026-04-28","bajaj","CRISIL","AAA / Stable reaffirmed","flat",0],
+ ["2026-04-20","mandiri","Fitch","BBB / Negative affirmed","flat",0],
+ ["2026-04-14","shriram","Fitch","Upgraded to BBB- / Stable","up",2],
+ ["2026-04-09","shriram","CRISIL","Upgraded to AAA / Stable from AA+","up",5],
+ ["2026-04-02","hindalco","CRISIL","A1+ reaffirmed on commercial paper","flat",0],
+ ["2026-03-24","muthoot","CRISIL","AA+ / Stable reaffirmed","flat",0],
+ ["2026-03-17","hdfcbank","India Ratings","AAA / Stable affirmed","flat",0]
 ];
-
-const PRESETS = {
-  base:     {label:"Base (no shock)", metals:0, infra:0, defensive:0, bp:0, cc:0},
-  commodity:{label:"Commodity slump", metals:-35, infra:-10, defensive:0, bp:100, cc:1.0},
-  rural:    {label:"Rates & rural stress", metals:-10, infra:-5, defensive:-5, bp:250, cc:2.5},
-  severe:   {label:"Severe global recession", metals:-50, infra:-25, defensive:-10, bp:300, cc:4.0}
-};
-
-// ---------- helpers ----------
-const gi = g => GRADES.indexOf(g);
-const shiftG = (g, n) => GRADES[Math.max(0, Math.min(GRADES.length - 1, gi(g) + n))];
-const sovOf = b => SOVEREIGNS[b.country || "India"].r;
-const capG = (g, b) => (gi(g) < gi(sovOf(b)) ? sovOf(b) : g);
-const isIG = g => gi(g) <= gi("BBB-");
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-function finBand(r, vol) { const b = BANDS[vol || "std"]; for (let i = 0; i < b.length; i++) if (r <= b[i]) return i; return 5; }
-function bandHi(r, cuts) { for (let i = 0; i < cuts.length; i++) if (r >= cuts[i]) return 5 - i; return 1; }   // higher is better
-function bandLo(r, cuts) { for (let i = 0; i < cuts.length; i++) if (r <= cuts[i]) return 5 - i; return 1; }   // lower is better
-
-// ---------- corporate grading ----------
-function stressCorp(b, sc) {
-  if (!sc) return { ndE: b.ndE, icr: b.icr };
-  const shock = (sc[b.group] || 0) / 100;              // EBITDA change, e.g. -0.35
-  const e = 1 + shock;                                  // EBITDA normalised to 1
-  const nd = b.ndE + Math.max(0, -shock) * 0.5;         // half of lost EBITDA becomes extra debt over 12m
-  const ndE = e > 0.05 ? nd / e : 99;
-  let icr = null;
-  if (b.icr) { const interest = 1 / b.icr + nd * (sc.bp / 10000) * 0.5; icr = e / interest; } // 50% floating
-  return { ndE, icr };
-}
-function gradeCorp(b, sc) {
-  const s = stressCorp(b, sc);
-  const band = finBand(s.ndE, b.vol);
-  const anchor = MATRIX[b.biz][band];
-  const capped = capG(anchor, b);
-  let notch = b.overlay || 0;
-  const icrHit = s.icr != null && s.icr < 2.5;
-  if (icrHit) notch += 1;
-  return { final: shiftG(capped, notch), anchor, capped, band, ndE: s.ndE, icr: s.icr, icrHit, notch };
-}
-
-// ---------- FI grading ----------
-function fiScores(b, sc) {
-  const cc = (sc ? sc.cc : 0) * (b.ccSens || 1);
-  const roa = b.roa - cc * b.loanShare * 0.75;
-  const gnpa = b.gnpa + 1.5 * cc;
-  let cap;
-  if (b.type === "bank") cap = bandHi(b.capRatio, [17, 14, 12, 10]);
-  else {
-    const parts = [];
-    if (b.capRatio != null) parts.push(bandHi(b.capRatio, [25, 20, 17, 15]));
-    if (b.gearing != null) parts.push(bandLo(b.gearing, [3, 4, 5, 6]));
-    cap = parts.reduce((a, x) => a + x, 0) / parts.length;
-  }
-  if (roa < 0) cap = Math.max(1, cap - 1);
-  const aq = clamp(bandLo(gnpa, [1.5, 3, 5, 8]) + (b.aqAdj || 0), 1, 5);
-  const earn = bandHi(roa, [3, 2, 1.2, 0.7]);
-  const s = { cap, aq, earn, fund: b.fund, fran: b.fran, gov: b.gov };
-  const total = Object.keys(FI_W).reduce((a, k) => a + FI_W[k] * s[k], 0);
-  return { s, total, roa, gnpa };
-}
-function gradeFI(b, sc) {
-  const f = fiScores(b, sc);
-  const t = Math.round(f.total * 100) / 100;
-  const adj = t >= 4.25 ? -2 : t >= 3.75 ? -1 : t >= 3.0 ? 0 : t >= 2.5 ? 1 : 2;
-  const anchor = FI_ANCHOR[b.type];
-  const standalone = shiftG(anchor, adj);
-  return { final: capG(standalone, b), anchor, standalone, adj, score: t, scores: f.s, roa: f.roa, gnpa: f.gnpa };
-}
-const grade = (b, sc) => (b.type === "corp" ? gradeCorp(b, sc) : gradeFI(b, sc));
-
-// ---------- early warnings ----------
-const LV = { green: 0, info: 0, amber: 1, red: 2 };
-function flags(b) {
-  const out = [];
-  if (b.type === "corp") {
-    if (b.trig) {
-      if (b.ndE >= b.trig) out.push({ lvl: "red", text: `Net debt/EBITDA ${b.ndE.toFixed(1)}x is at or above the ${b.trig.toFixed(1)}x downgrade trigger` });
-      else if (b.ndE >= 0.8 * b.trig) out.push({ lvl: "amber", text: `Net debt/EBITDA ${b.ndE.toFixed(2)}x is within 20% of the ${b.trig.toFixed(1)}x downgrade trigger` });
-    }
-    if (b.ndEPrev != null && b.ndE - b.ndEPrev >= 0.5) out.push({ lvl: "amber", text: `Leverage up from ${b.ndEPrev.toFixed(2)}x to ${b.ndE.toFixed(2)}x in a year` });
-    if (b.icr != null && b.icr < 2) out.push({ lvl: "red", text: `Interest cover ${b.icr.toFixed(1)}x below 2.0x` });
-    else if (b.icr != null && b.icr < 3) out.push({ lvl: "amber", text: `Interest cover ${b.icr.toFixed(1)}x below 3.0x` });
-  } else {
-    if (b.gnpa >= 6) out.push({ lvl: "red", text: `Gross NPA ${b.gnpa.toFixed(2)}% at or above 6%` });
-    else if (b.gnpa >= 4) out.push({ lvl: "amber", text: `Gross NPA ${b.gnpa.toFixed(2)}% at or above 4%` });
-    if (b.roa < 0.5) out.push({ lvl: "red", text: `${b.roaLabel} ${b.roa.toFixed(1)}% below 0.5%` });
-    else if (b.roa < 1) out.push({ lvl: "amber", text: `${b.roaLabel} ${b.roa.toFixed(1)}% below 1.0%` });
-    if (b.capRatio != null && b.capRatio - b.capMin < 3) out.push({ lvl: "amber", text: `${b.capLabel} only ${(b.capRatio - b.capMin).toFixed(1)} pp above the regulatory minimum` });
-    if (b.gearingPrev != null && b.gearing - b.gearingPrev >= 0.5) out.push({ lvl: "amber", text: `Gearing up from ${b.gearingPrev.toFixed(1)}x to ${b.gearing.toFixed(1)}x` });
-  }
-  return out.concat(b.events || []);
-}
-function status(b) {
-  const m = flags(b).reduce((a, f) => Math.max(a, LV[f.lvl]), 0);
-  return m === 2 ? "red" : m === 1 ? "amber" : "green";
-}
-
-// ---------- portfolio ----------
-function portfolio(sc) {
-  const rows = BORROWERS.map(b => ({ b, base: grade(b, null), st: grade(b, sc) }));
-  const tot = rows.reduce((a, r) => a + r.b.exposure, 0);
-  const agg = key => {
-    const el = rows.reduce((a, r) => a + r.b.exposure * PD[r[key].final] * LGD, 0);
-    const ig = rows.filter(r => isIG(r[key].final)).reduce((a, r) => a + r.b.exposure, 0);
-    const wpd = rows.reduce((a, r) => a + r.b.exposure * PD[r[key].final], 0) / tot;
-    let wg = GRADES[GRADES.length - 1];
-    for (const g of GRADES) { if (PD[g] >= wpd) { wg = g; break; } }
-    return { el, elBps: el / tot * 10000, igPct: ig / tot, wpd, wg };
-  };
-  const moves = rows.map(r => gi(r.st.final) - gi(r.base.final));
-  return { rows, tot, base: agg("base"), st: agg("st"), downgrades: moves.filter(m => m > 0).length,
-           notches: moves.reduce((a, m) => a + Math.max(0, m), 0),
-           fallenAngels: rows.filter(r => isIG(r.base.final) && !isIG(r.st.final)).length };
-}
-
-
-// ---------- limits & concentration ----------
-const LIMITS = [["A+",500],["A",450],["A-",425],["BBB+",400],["BBB",350],["BBB-",300],["BB+",200],["BB",150],["BB-",100],["B+",50],["B",35],["B-",25],["CCC",15]];
-function limitFor(g){ for (const [lg, v] of LIMITS) if (gi(g) <= gi(lg)) return v; return 25; }
-function limitUse(b, g){ const lim = limitFor(g); const u = b.exposure / lim; return { lim, u, lvl: u >= 1 ? "red" : u >= 0.85 ? "amber" : "green" }; }
-function sectorOf(b){ return b.type === "corp" ? (SECTOR_GROUP[b.group] || b.sector) : (b.type === "bank" ? "Banks" : "NBFCs"); }
-function concentration(sc){
-  const p = portfolio(sc), tot = p.tot;
-  const by = f => { const m = {}; p.rows.forEach(r => { const k = f(r.b); m[k] = (m[k] || 0) + r.b.exposure; }); return Object.entries(m).sort((a, c) => c[1] - a[1]); };
-  const sectors = by(sectorOf), groups = by(b => b.grp), countries = by(b => b.country), regions = by(regionOf);
-  const top5 = p.rows.map(r => r.b.exposure).sort((a, c) => c - a).slice(0, 5).reduce((a, x) => a + x, 0) / tot;
-  const el = p.rows.map(r => ({ b: r.b, base: r.b.exposure * PD[r.base.final] * LGD, st: r.b.exposure * PD[r.st.final] * LGD })).sort((a, c) => (c.st - a.st) || (c.base - a.base));
-  const lim = p.rows.map(r => ({ b: r.b, base: limitUse(r.b, r.base.final), st: limitUse(r.b, r.st.final), g: r.st.final }));
-  const breaches = lim.filter(x => x.st.lvl === "red").length;
-  return { p, tot, sectors, groups, countries, regions, top5, el, lim, breaches };
-}
-function deskView(){
-  const reds = BORROWERS.filter(b => status(b) === "red").sort((a, c) => c.exposure - a.exposure);
-  const c = concentration(null);
-  const sev = portfolio(PRESETS.severe);
-  const hit = sev.rows.map(r => ({ b: r.b, d: gi(r.st.final) - gi(r.base.final), from: r.base.final, to: r.st.final })).sort((a, x) => x.d - a.d)[0];
-  const imp = BORROWERS.filter(b => b.type === "corp" && b.ndEPrev != null).map(b => ({ b, d: b.ndEPrev - b.ndE })).sort((a, x) => x.d - a.d)[0];
-  const tp = reds.find(b => b.type === "corp");
-  const topSector = c.sectors[0], multi = g => BORROWERS.filter(b => b.grp === g).length > 1, g2 = c.groups.filter(g => multi(g[0]));
-  return [
-    { k: "Biggest risk", t: `${tp.name}: net debt/EBITDA ${tp.ndE.toFixed(1)}x is through CRISIL's ${tp.trig.toFixed(1)}x downgrade trigger. Internal grade ${grade(tp, null).final}.` },
-    { k: "Concentration", t: `${topSector[0]} is ${(topSector[1] / c.tot * 100).toFixed(0)}% of the book; ${g2.map(g => `${g[0]} group ${(g[1] / c.tot * 100).toFixed(0)}%`).join(", ")}; APAC ex-India ${((c.regions.find(r => r[0] === "APAC ex-India") || [0, 0])[1] / c.tot * 100).toFixed(0)}%.` },
-    { k: "Most stress-sensitive", t: `${hit.b.name} falls ${hit.d} notches (${hit.from} → ${hit.to}) in a severe global recession.` },
-    { k: "Best improver", t: `${imp.b.name}: leverage down from ${imp.b.ndEPrev.toFixed(2)}x to ${imp.b.ndE.toFixed(2)}x; upgraded by CARE and Moody's.` }
-  ];
-}
-
-if (typeof module !== "undefined") module.exports = { BORROWERS, PRESETS, grade, flags, status, portfolio, GRADES, PD, concentration, deskView, limitFor, regionOf };
+// Moody's symbols mapped to the S&P/Fitch scale: a standard published equivalence
+const EQ={"A1":"A+","A2":"A","A3":"A-","Baa1":"BBB+","Baa2":"BBB","Baa3":"BBB-","Ba1":"BB+","Ba2":"BB","Ba3":"BB-"};
+const SCALE=["A+","A","A-","BBB+","BBB","BBB-","BB+","BB"];
+const eq=r=>EQ[r]||r, isIG=r=>SCALE.indexOf(eq(r))<=5;
+const own=b=>b.glob.filter(g=>!g[5]);
+const split=b=>{const o=own(b);return o.some(g=>isIG(g[1]))&&o.some(g=>!isIG(g[1]));};
+function facts(b){const f=[];
+ if(b.ev)f.push(["Large acquisition",b.ev[0],b.ev[1]]);
+ if(split(b))f.push(["Split rating",own(b).map(g=>`${g[0]} ${g[1]} is ${isIG(g[1])?"investment grade":"below investment grade"}`).join("; "),own(b)[0][4]]);
+ b.glob.filter(g=>g[2]==="Negative").forEach(g=>f.push(["Negative outlook",`${g[0]} ${g[1]} / Negative`,g[4]]));
+ const L=b.levA||b.lev;if(L&&L.prev!=null&&L.v>L.prev)f.push(["Leverage up",`${L.by?L.by+" net":"Net"} debt/EBITDA ${L.v}x in ${L.at}, from ${L.prev}x in ${L.vs}`,L.s]);
+ const N=b.npa;if(N&&N.v>N.prev)f.push(["Bad loans up",`${N.label} ${N.v}% in ${N.at}, from ${N.prev}% in ${N.vs==="prior period"?"the prior period":N.vs}`,N.s]);
+ return f;}
+if(typeof module!=="undefined")module.exports={ISSUERS,ACTIONS,facts,split,own,isIG,eq,SCALE};
 
 </script>
 <script>
-(function(){
-  "use strict";
-  const $ = s => document.querySelector(s);
-  const fmt0 = n => n.toLocaleString("en-IN", {maximumFractionDigits:0});
-  const fv = (v, b) => v == null ? "–" : b.ccy === "IDR tn" && v < 100 ? v.toFixed(1) : fmt0(v);
-  const x2 = v => v == null ? "–" : v.toFixed(2) + "x";
-  const x1 = v => v == null ? "–" : v.toFixed(1) + "x";
-  const pc = (v, d=1) => v == null ? "–" : v.toFixed(d) + "%";
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const gradeHTML = g => `<span class="grade ${isIG(g) ? "g-ig" : "g-hy"}">${g}</span>`;
-  const mvHTML = (a, b) => { const d = gi(b) - gi(a); return d > 0 ? `<span class="mv down" title="${d} notch downgrade">▼${d}</span>` : d < 0 ? `<span class="mv up">▲${-d}</span>` : ""; };
-  const STLAB = {green:"On track", amber:"Watch", red:"Action"};
-  const statusHTML = s => `<span class="pill st-${s}">${STLAB[s]}</span>`;
-
-  let SC = null, SCNAME = "", filter = "all", sortKey = "exposure", sortDir = -1, openId = null;
-  $("#asof").textContent = AS_OF;
-  { const n = BORROWERS.length, tot = BORROWERS.reduce((a, b) => a + b.exposure, 0), ctry = new Set(BORROWERS.map(b => b.country)).size;
-    $("#hero-h").textContent = `${n} corporate and financial-institution borrowers across ${ctry} countries, graded, flagged and stress-tested`;
-    $("#hero-p").textContent = `A mock USD ${(tot / 1000).toFixed(2)} bn lending book built from public rating-agency reports and the latest annual or half-year results. Each borrower gets an internal grade on a global scale, capped at its home sovereign, plus early-warning flags and a 12-month macro stress test. Click any row for the full credit view.`;
-    $("#chip-all").textContent = `All ${n}`; }
-
-  // ---------- KPIs ----------
-  function renderKPIs(){
-    const p = portfolio(SC);
-    const counts = BORROWERS.reduce((a,b)=>{a[status(b)]++; return a;}, {green:0, amber:0, red:0});
-    const pair = (base, st, f, worseIfHigher=true) => {
-      if (!SC) return f(base);
-      const worse = worseIfHigher ? st > base + 1e-9 : st < base - 1e-9;
-      return `${f(base)}<span class="arrow">→</span><span class="${worse ? "worse" : ""}">${f(st)}</span>`;
-    };
-    $("#kpis").innerHTML = `
-      <div class="kpi"><div class="k">Book size</div><div class="v">${fmt0(p.tot)}</div><div class="s">USD mn across ${BORROWERS.length} borrowers</div></div>
-      <div class="kpi"><div class="k">Average grade (exposure-weighted PD)</div><div class="v">${SC ? `${p.base.wg}<span class="arrow">→</span><span class="${gi(p.st.wg) > gi(p.base.wg) ? "worse" : ""}">${p.st.wg}</span>` : p.base.wg}</div><div class="s">1-yr PD ${(p[SC ? "st" : "base"].wpd*100).toFixed(2)}%</div></div>
-      <div class="kpi"><div class="k">Investment grade (BBB- or better)</div><div class="v">${pair(p.base.igPct*100, p.st.igPct*100, v => v.toFixed(0)+"%", false)}</div><div class="s">share of exposure</div></div>
-      <div class="kpi"><div class="k">Expected loss, 12 months</div><div class="v">${pair(p.base.el, p.st.el, v => "$" + v.toFixed(1) + "m")}</div><div class="s">${SC ? `${p.base.elBps.toFixed(1)} → ${p.st.elBps.toFixed(1)}` : p.base.elBps.toFixed(1)} bps of exposure</div></div>
-      <div class="kpi"><div class="k">Watchlist</div><div class="v"><span style="color:var(--bad)">${counts.red}</span><span style="font-size:13px;color:var(--muted)"> red </span><span style="color:var(--warn)">${counts.amber}</span><span style="font-size:13px;color:var(--muted)"> amber</span></div><div class="s">${counts.green} on track</div></div>`;
-  }
-
-  // ---------- Book table ----------
-  function metric1(b, g){
-    if (b.type !== "corp") return pc(g.gnpa, 2) + `<span class="ml">Gross NPA</span>`;
-    if (!b.trig) return x2(g.ndE) + `<span class="hb" title="No published trigger"></span><span class="ml">Net debt/EBITDA</span>`;
-    const max = b.trig * 1.5, w = Math.min(100, g.ndE / max * 100), t = b.trig / max * 100;
-    const cls = g.ndE >= b.trig ? "red" : g.ndE >= .8 * b.trig ? "hot" : "";
-    return x2(g.ndE) + `<span class="hb" title="${g.ndE.toFixed(2)}x vs ${b.trig.toFixed(1)}x trigger"><i class="${cls}" style="width:${w}%"></i><b style="left:${t}%"></b></span><span class="ml">Net debt/EBITDA</span>`;
-  }
-  function metric2(b, g){ return b.type === "corp" ? x1(g.icr) + `<span class="ml">Interest cover</span>` : pc(g.roa, 1) + `<span class="ml">ROA</span>`; }
-  function renderBook(){
-    let rows = BORROWERS.map(b => ({ b, g: grade(b, null), s: grade(b, SC), st: status(b) }));
-    if (filter === "corp") rows = rows.filter(r => r.b.type === "corp");
-    if (filter === "fi") rows = rows.filter(r => r.b.type !== "corp");
-    if (filter === "watch") rows = rows.filter(r => r.st !== "green");
-    if (filter === "india") rows = rows.filter(r => r.b.country === "India");
-    if (filter === "apac") rows = rows.filter(r => r.b.country !== "India");
-    const rank = {red:0, amber:1, green:2};
-    rows.sort((a, c) => {
-      let v;
-      if (sortKey === "name") v = a.b.name.localeCompare(c.b.name);
-      else if (sortKey === "grade") v = gi(a.g.final) - gi(c.g.final);
-      else if (sortKey === "status") v = rank[a.st] - rank[c.st];
-      else v = a.b.exposure - c.b.exposure;
-      return v * sortDir;
-    });
-    const body = rows.map(({b, g, s, st}) => {
-      const show = SC ? s : g;
-      const gradeCell = SC ? `${gradeHTML(g.final)} <span class="muted">→</span> ${gradeHTML(s.final)}${mvHTML(g.final, s.final)}` : gradeHTML(g.final);
-      const dom = `${esc(b.dom.agency)} ${esc(b.dom.rating)}${b.dom.outlook ? " / " + esc(b.dom.outlook) : ""}`;
-      const isOpen = openId === b.id;
-      let html = `<tr class="row${isOpen ? " open" : ""}" tabindex="0" data-id="${b.id}" aria-expanded="${isOpen}">
-        <td><div class="bname">${esc(b.name)}</div><div class="bsec">${esc(b.sector)} · ${esc(b.country)} · <span class="tag">${b.type === "corp" ? "Corporate" : b.type === "bank" ? "Bank" : "NBFC"}</span></div></td>
-        <td class="r num">${fmt0(b.exposure)}</td>
-        <td>${dom}</td>
-        <td>${gradeCell}</td>
-        <td class="r num">${metric1(b, show)}</td>
-        <td class="r num">${metric2(b, show)}</td>
-        <td>${statusHTML(st)}</td></tr>`;
-      if (isOpen) html += `<tr class="detail"><td colspan="7">${detailHTML(b)}</td></tr>`;
-      return html;
-    }).join("");
-    $("#book-body").innerHTML = body || `<tr><td colspan="7" class="muted">No borrowers match this filter.</td></tr>`;
-  }
-
-  function flagsHTML(b){
-    const f = flags(b);
-    return `<ul class="flags">${f.map(x => `<li><span class="dot d-${x.lvl}"></span><span>${esc(x.text)}</span></li>`).join("")}</ul>`;
-  }
-  function srcHTML(b){ return `<div class="srcs">Sources: ${b.src.map(s => `<a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join("")}</div>`; }
-
-  function detailHTML(b){
-    const g = grade(b, null);
-    const rating = `<div class="muted" style="font-size:12px;margin-top:10px">${b.country === "India" ? "Domestic" : "Agency"}: ${esc(b.dom.agency)} ${esc(b.dom.rating)}${b.dom.outlook ? "/" + esc(b.dom.outlook) : ""}, ${esc(b.dom.action.toLowerCase())}${b.dom.date ? " on " + b.dom.date : ""}${b.global ? " · Global: " + esc(b.global) : ""}</div>`;
-    if (b.type === "corp") {
-      const m = [
-        [`Revenue (${b.ccy})`, fv(b.rev, b)], [`EBITDA (${b.ccy})`, fv(b.ebitda, b)], [`PAT (${b.ccy})`, fv(b.pat, b)],
-        ["Net debt / EBITDA", x2(b.ndE) + (b.ndEPrev != null ? ` <span class="muted" style="font-size:11px">(prior ${b.ndEPrev.toFixed(2)}x)</span>` : "")],
-        ["Interest cover", x1(b.icr)], ["Agency trigger", b.trig ? b.trig.toFixed(1) + "x" : "–"]];
-      const steps = [
-        ["Business risk", `<b>${b.biz}</b>: ${esc(b.bizWhy)}`],
-        ["Financial risk", `<b>${FIN[g.band]}</b>: net debt/EBITDA ${b.ndE.toFixed(2)}x${b.vol === "low" ? " (utility leverage table)" : ""}`],
-        ["Matrix anchor", gradeHTML(g.anchor) + (g.capped !== g.anchor ? ` → ${esc(b.country)} sovereign cap ${gradeHTML(g.capped)}` : ` <span class="muted">(${esc(b.country)} cap ${SOVEREIGNS[b.country].r} not binding)</span>`)],
-        ["Overlay", b.overlay ? `−${b.overlay} notch: ${esc(b.overlayWhy)}` : "None"],
-        ["Internal grade", gradeHTML(g.final) + ` <span class="muted">· 1-yr PD ${(PD[g.final]*100).toFixed(2)}%</span>`]];
-      return `<div class="det"><div><h3>${esc(b.name)} · ${esc(b.period)}</h3><div class="metrics" style="margin-top:10px">${m.map(([k,v]) => `<div class="m"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>${rating}<p class="muted" style="font-size:12px;margin:6px 0 0">${esc(b.trigText)}</p></div>
-        <div><h3>Grade build</h3><ul class="build">${steps.map(([k,v]) => `<li><span class="muted">${k}</span><span>${v}</span></li>`).join("")}</ul><h3 style="margin-top:14px">Flags</h3>${flagsHTML(b)}${srcHTML(b)}</div></div>`;
-    }
-    const sc = g.scores, lab = {cap:"Capital", aq:"Asset quality", earn:"Earnings", fund:"Funding & liquidity", fran:"Franchise", gov:"Governance"};
-    const m = [
-      [`${b.sizeLabel} (${b.ccy})`, fv(b.size, b)], [`${b.patLabel} (${b.ccy})`, fv(b.pat, b)],
-      ["Gross NPA", pc(b.gnpa, 2) + (b.gnpaPrev != null ? ` <span class="muted" style="font-size:11px">(prior ${b.gnpaPrev.toFixed(2)}%)</span>` : "")],
-      [b.capLabel || "Capital ratio", b.capRatio != null ? pc(b.capRatio, 1) : "–"], ["Gearing", b.gearing != null ? x1(b.gearing) : "–"], [b.roaLabel, pc(b.roa, 1)]];
-    const bars = Object.keys(lab).map(k => `<div class="bar"><span>${lab[k]} <span class="muted">${Math.round(FI_W[k]*100)}%</span></span><span class="track"><span class="fill" style="display:block;width:${sc[k]/5*100}%"></span></span><span class="num">${(+sc[k]).toFixed(sc[k] % 1 ? 2 : 0)}</span></div>`).join("");
-    const steps = [
-      ["Weighted score", `<b class="num">${g.score.toFixed(2)}</b> / 5`],
-      ["Anchor", `${gradeHTML(g.anchor)} (${b.country === "India" ? "Indian" : esc(b.country) + "n"} ${b.type === "bank" ? "bank" : "NBFC"})`],
-      ["Adjustment", `${g.adj < 0 ? "+" + (-g.adj) : g.adj > 0 ? "−" + g.adj : "0"} notch → ${gradeHTML(g.standalone)}${g.final !== g.standalone ? ` → ${esc(b.country)} sovereign cap ${gradeHTML(g.final)}` : ""}`],
-      ["Internal grade", gradeHTML(g.final) + ` <span class="muted">· 1-yr PD ${(PD[g.final]*100).toFixed(2)}%</span>`]];
-    return `<div class="det"><div><h3>${esc(b.name)} · ${esc(b.period)}</h3><div class="metrics" style="margin-top:10px">${m.map(([k,v]) => `<div class="m"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>${rating}<p class="muted" style="font-size:12px;margin:6px 0 0">${esc(b.whyQual)}${b.aqAdjWhy ? " Asset-quality adjustment: " + esc(b.aqAdjWhy) + "." : ""}</p></div>
-      <div><h3>Scorecard</h3><div class="bars">${bars}</div><ul class="build">${steps.map(([k,v]) => `<li><span class="muted">${k}</span><span>${v}</span></li>`).join("")}</ul><h3 style="margin-top:14px">Flags</h3>${flagsHTML(b)}${srcHTML(b)}</div></div>`;
-  }
-
-  // ---------- Headroom chart ----------
-  function renderHeadroom(){
-    const corps = BORROWERS.filter(b => b.type === "corp").slice().sort((a,c) => (c.trig ? c.ndE / c.trig : 0) - (a.trig ? a.ndE / a.trig : 0));
-    const W = 1100, left = 170, right = 160, rowH = 34, y0 = 26, H = y0 + corps.length * rowH + 30;
-    const stv = corps.map(b => SC ? stressCorp(b, SC).ndE : null);
-    const maxV = Math.max(5, ...corps.map(b => Math.max(b.ndE, b.trig || 0)), ...stv.filter(v => v != null).map(v => Math.min(v, 8)));
-    const xs = v => left + Math.min(v, maxV) / maxV * (W - left - right);
-    let ticks = ""; for (let t = 0; t <= Math.floor(maxV); t++) ticks += `<line class="c-grid" x1="${xs(t)}" x2="${xs(t)}" y1="${y0 - 8}" y2="${H - 24}"/><text class="c-mut" x="${xs(t)}" y="${H - 8}" text-anchor="middle">${t}x</text>`;
-    const rows = corps.map((b, i) => {
-      const y = y0 + i * rowH, cls = !b.trig ? "c-bar" : b.ndE >= b.trig ? "c-bar red" : b.ndE >= .8 * b.trig ? "c-bar hot" : "c-bar";
-      const trig = b.trig ? `<line class="c-trig" x1="${xs(b.trig)}" x2="${xs(b.trig)}" y1="${y + 2}" y2="${y + 22}"><title>${b.name}: downgrade trigger ${b.trig.toFixed(1)}x</title></line>` : "";
-      const st = stv[i] != null ? `<circle class="c-st" cx="${xs(stv[i])}" cy="${y + 12}" r="6"><title>${b.name}: ${stv[i].toFixed(2)}x under stress</title></circle>` : "";
-      const lab = b.trig ? `${b.ndE.toFixed(2)}x vs ${b.trig.toFixed(1)}x` : `${b.ndE.toFixed(2)}x · n/a`;
-      return `<text class="c-txt" x="${left - 10}" y="${y + 16}" text-anchor="end">${esc(b.name)}</text>
-        <rect class="${cls}" x="${left}" y="${y + 5}" width="${Math.max(1, xs(b.ndE) - left)}" height="14" rx="2"><title>${b.name}: net debt/EBITDA ${b.ndE.toFixed(2)}x</title></rect>${trig}${st}
-        <text class="c-num" x="${W - right + 8}" y="${y + 16}">${lab}</text>`;
-    }).join("");
-    $("#hr-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Net debt to EBITDA against agency downgrade triggers">${ticks}${rows}</svg>`;
-    const tp = BORROWERS.find(b => b.id === "tatapower");
-    $("#hr-title").textContent = `Tata Power is through its trigger; Tata Steel sits just inside`;
-    $("#hr-sub").textContent = `Tata Power's ${tp.ndE.toFixed(1)}x is above CRISIL's ${tp.trig.toFixed(1)}x trigger (CRISIL's own adjusted figure, excluding growth-capex debt, is below 4.0x). Bars sorted by how much of the trigger is used.`;
-    $("#hr-stlegend").hidden = !SC;
-  }
-
-  // ---------- Watchlist ----------
-  function renderWatch(){
-    const rank = {red:0, amber:1};
-    const w = BORROWERS.filter(b => status(b) !== "green").sort((a, c) => rank[status(a)] - rank[status(c)] || c.exposure - a.exposure);
-    $("#watch").innerHTML = w.map(b => { const s = status(b); const f = flags(b).filter(x => x.lvl === "red" || x.lvl === "amber");
-      return `<article class="wcard ${s}"><header><b>${esc(b.name)}</b>${statusHTML(s)}</header><div class="muted" style="font-size:12px;margin-top:2px">${gradeHTML(grade(b, null).final)} · USD ${b.exposure} mn</div><ul class="flags">${f.map(x => `<li><span class="dot d-${x.lvl}"></span><span>${esc(x.text)}</span></li>`).join("")}</ul></article>`; }).join("");
-  }
-
-  // ---------- Stress ----------
-  const keys = ["metals", "infra", "defensive", "bp", "cc"];
-  const unit = {metals:"%", infra:"%", defensive:"%", bp:" bp", cc:" pp"};
-  function readSliders(){ const o = {}; keys.forEach(k => o[k] = +$("#s-" + k).value); return o; }
-  function setSliders(p){ keys.forEach(k => { $("#s-" + k).value = p[k]; }); showVals(); }
-  function showVals(){ keys.forEach(k => { const v = +$("#s-" + k).value; $("#v-" + k).textContent = (k === "bp" || k === "cc" ? "+" : "") + v + unit[k]; }); }
-  function isZero(o){ return keys.every(k => o[k] === 0); }
-  function renderPresets(){
-    $("#presets").innerHTML = Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="chip" data-p="${k}" aria-pressed="${(SCNAME === p.label) || (k === "base" && !SC)}">${p.label}</button>`).join("");
-  }
-  function renderStress(){
-    const p = portfolio(SC);
-    if (!SC) {
-      $("#cmp").innerHTML = `<div class="kpi" style="grid-column:1/-1"><div class="k">Base case</div><div class="s" style="font-size:13px;color:var(--ink)">Expected loss USD ${p.base.el.toFixed(1)} mn · ${(p.base.igPct*100).toFixed(0)}% investment grade. Pick a scenario or move a slider to see who gets downgraded.</div></div>`;
-    } else {
-    const tile = (k, a, b, f, worseIfHigher = true) => { const worse = worseIfHigher ? b > a + 1e-9 : b < a - 1e-9;
-      return `<div class="kpi"><div class="k">${k}</div><div class="v" style="font-size:18px">${f(a)}<span class="arrow">→</span><span class="${worse ? "worse" : ""}">${f(b)}</span></div></div>`; };
-    $("#cmp").innerHTML = tile("Expected loss (USD mn)", p.base.el, p.st.el, v => v.toFixed(1))
-      + tile("Investment-grade share", p.base.igPct*100, p.st.igPct*100, v => v.toFixed(0) + "%", false)
-      + `<div class="kpi"><div class="k">Downgrades</div><div class="v" style="font-size:18px">${p.downgrades} <span class="muted" style="font-size:13px">(${p.notches} notches)</span></div></div>`
-      + `<div class="kpi"><div class="k">Fallen angels</div><div class="v" style="font-size:18px">${p.fallenAngels}</div><div class="s">IG → sub-IG</div></div>`
-      + `<div class="kpi"><div class="k">Limit breaches</div><div class="v" style="font-size:18px;color:${concentration(SC).breaches ? "var(--bad)" : "var(--ink)"}">${concentration(SC).breaches}</div><div class="s">exposure over new limit</div></div>`;
-    }
-    // distribution chart
-    const used = GRADES.slice(gi("A+"), gi("B-") + 1);
-    const sum = key => used.map(g => p.rows.filter(r => r[key].final === g).reduce((a, r) => a + r.b.exposure, 0));
-    const bs = sum("base"), ss = sum("st"); const mx = Math.max(...bs, ...ss, 1);
-    const W = 820, H = 230, l = 44, bottom = 30, top = 52, cw = (W - l - 10) / used.length, bw = Math.min(26, cw / 2.6);
-    const ys = v => H - bottom - v / mx * (H - bottom - top);
-    let g = `<text class="c-txt" x="${l}" y="16" font-weight="600">Exposure by internal grade (USD mn)</text><line class="c-axis" x1="${l}" x2="${W - 10}" y1="${H - bottom}" y2="${H - bottom}"/>`;
-    const igX = l + (used.indexOf("BB+")) * cw - 2;
-    g += `<line class="c-grid" x1="${igX}" x2="${igX}" y1="${top - 6}" y2="${H - bottom}"/><text class="c-mut" x="${igX - 6}" y="${top - 18}" text-anchor="end">← investment grade</text><text class="c-mut" x="${igX + 6}" y="${top - 18}">sub-investment grade →</text>`;
-    used.forEach((gr, i) => { const cx = l + i * cw + cw / 2;
-      g += `<rect class="c-base" x="${cx - bw - 1}" y="${ys(bs[i])}" width="${bw}" height="${H - bottom - ys(bs[i])}"><title>${gr} base: USD ${bs[i]} mn</title></rect>`;
-      if (SC) g += `<rect class="c-stress" x="${cx + 1}" y="${ys(ss[i])}" width="${bw}" height="${H - bottom - ys(ss[i])}"><title>${gr} stressed: USD ${ss[i]} mn</title></rect>`;
-      if (bs[i]) g += `<text class="c-num" x="${cx - bw / 2 - 1}" y="${ys(bs[i]) - 4}" text-anchor="middle">${bs[i]}</text>`;
-      if (SC && ss[i]) g += `<text class="c-num" x="${cx + bw / 2 + 1}" y="${ys(ss[i]) - 4}" text-anchor="middle">${ss[i]}</text>`;
-      g += `<text class="c-mut" x="${cx}" y="${H - 10}" text-anchor="middle">${gr}</text>`; });
-    $("#dist-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Exposure by internal grade, base and stressed">${g}</svg>`;
-    // migration table
-    const rows = p.rows.slice().sort((a, c) => (gi(c.st.final) - gi(c.base.final)) - (gi(a.st.final) - gi(a.base.final)) || c.b.exposure - a.b.exposure);
-    $("#mig-body").innerHTML = rows.map(r => { const b = r.b, s = r.st;
-      const drv = b.type === "corp" ? `ND/EBITDA ${s.ndE.toFixed(2)}x${s.icr != null ? ` · cover ${s.icr.toFixed(1)}x` : ""}` : `ROA ${s.roa.toFixed(1)}% · GNPA ${s.gnpa.toFixed(1)}%`;
-      return `<tr><td>${esc(b.name)}</td><td>${gradeHTML(r.base.final)}</td><td>${gradeHTML(s.final)}${mvHTML(r.base.final, s.final)}</td><td class="r num" style="font-size:12px">${SC ? drv : "–"}</td></tr>`; }).join("");
-  }
-
-  function applyScenario(o, name){
-    SC = isZero(o) ? null : o; SCNAME = SC ? name : "";
-    $("#stressbar").classList.toggle("on", !!SC);
-    $("#stressname").textContent = SC ? `${name}: metals ${o.metals}%, infra/cement ${o.infra}%, telecom/utilities ${o.defensive}%, rates +${o.bp} bp, lender credit cost +${o.cc} pp` : "";
-    renderPresets(); renderAll();
-  }
-  // ---------- Desk view ----------
-  $("#desk").innerHTML = deskView().map(c => `<div class="call"><div class="k">${esc(c.k)}</div><p>${esc(c.t)}</p></div>`).join("");
-
-  // ---------- Ladder ----------
-  function renderLadder(){
-    const p = portfolio(SC);
-    const idx = p.rows.flatMap(r => [gi(r.base.final), gi(r.st.final)]);
-    const RUNGS = GRADES.slice(Math.min(gi("BBB+"), ...idx), Math.max(gi("BB-"), ...idx) + 1);
-    const cols = RUNGS.map(g => ({ g, chips: [] }));
-    p.rows.forEach(r => {
-      const s = status(r.b), cur = r.st.final, base = r.base.final, d = gi(cur) - gi(base);
-      const ci = RUNGS.indexOf(cur), bi = RUNGS.indexOf(base);
-      if (ci >= 0) cols[ci].chips.push(`<div class="lchip${d > 0 ? " moved" : ""}" title="${esc(r.b.name)}: ${base}${d ? " → " + cur : ""}, USD ${r.b.exposure} mn"><span class="dot d-${s}" style="margin:0"></span>${esc(r.b.short)}${d > 0 ? `<span class="mvx">▼${d}</span>` : ""}<span class="x">${r.b.exposure}</span></div>`);
-      if (SC && d !== 0 && bi >= 0) cols[bi].chips.push(`<div class="lchip ghost" aria-hidden="true">${esc(r.b.short)}<span class="x">${r.b.exposure}</span></div>`);
-    });
-    $("#ladder").innerHTML = `<div class="rungs" style="--n:${RUNGS.length}">${cols.map(c => `<div class="rung${c.g === "BBB-" ? " ig-edge" : ""}${c.g === "BBB" ? " sov" : ""}"><div class="hd">${c.g === "BBB" ? `<span class="cap">India · Indonesia cap</span>` : `<span class="cap" style="visibility:hidden">·</span>`}<span class="gl" style="color:${isIG(c.g) ? "var(--ig)" : "var(--hy)"}">${c.g}</span><span class="pd">PD ${(PD[c.g]*100).toFixed(2)}%</span></div>${c.chips.join("")}</div>`).join("")}</div>`;
-    const ig = p[SC ? "st" : "base"].igPct * 100;
-    $("#lad-title").textContent = SC ? `Under "${SCNAME}", ${p.downgrades} borrowers slide down the scale` : `${ig.toFixed(0)}% of the book is investment grade; ${p.rows.filter(r => r.base.final === "BB+").length} names sit one notch below the line`;
-    $("#lad-st").hidden = !SC;
-  }
-
-  // ---------- Concentration ----------
-  function renderConc(){
-    const c = concentration(SC), tot = c.tot;
-    const multi = g => BORROWERS.filter(b => b.grp === g).length > 1;
-    const hb = (label, v, cls) => `<div class="hbar"><span>${esc(label)}</span><span class="tr"><span class="fl ${cls || ""}" style="width:${v / tot * 100}%"></span></span><span class="vv">${v} · ${(v / tot * 100).toFixed(0)}%</span></div>`;
-    $("#c-country").innerHTML = c.countries.map(([k, v]) => hb(k, v)).join("");
-    $("#c-sector").innerHTML = c.sectors.map(([k, v]) => hb(k, v)).join("");
-    $("#c-group").innerHTML = c.groups.slice(0, 6).map(([k, v]) => hb(k, v, multi(k) ? "" : "alt")).join("");
-    $("#c-top5").textContent = (c.top5 * 100).toFixed(0) + "%";
-    const mx = Math.max(...c.el.map(e => Math.max(e.base, e.st)));
-    const elTot = c.el.reduce((a, e) => a + (SC ? e.st : e.base), 0);
-    $("#c-elnote").textContent = SC ? "Bar: base; red line: stressed." : "";
-    $("#c-el").innerHTML = c.el.map(e => `<div class="hbar"><span>${esc(e.b.short)}</span><span class="tr"><span class="fl" style="width:${e.base / mx * 100}%"></span>${SC ? `<span class="fl st" style="width:${e.st / mx * 100}%"></span>` : ""}</span><span class="vv">${SC ? `${(e.base*1000).toFixed(0)} → <b style="color:var(--bad)">${(e.st*1000).toFixed(0)}</b>` : `${(e.base*1000).toFixed(0)} · ${(e.base / elTot * 100).toFixed(0)}%`}</span></div>`).join("");
-    const rows = c.lim.slice().sort((a, x) => x.st.u - a.st.u);
-    $("#c-lim").innerHTML = rows.map(x => { const u = SC ? x.st : x.base, g = SC ? x.g : grade(x.b, null).final;
-      return `<tr><td>${esc(x.b.name)}</td><td>${gradeHTML(g)}</td><td class="r num">${u.lim}${SC && x.st.lim !== x.base.lim ? ` <span class="muted" style="font-size:11px">(was ${x.base.lim})</span>` : ""}</td><td class="r num">${x.b.exposure}</td><td><span class="ubar"><i class="${u.lvl}" style="width:${Math.min(100, u.u * 100)}%"></i></span><span class="num" style="font-size:12px;color:${u.lvl === "green" ? "var(--muted)" : u.lvl === "amber" ? "var(--warn)" : "var(--bad)"}">${(u.u * 100).toFixed(0)}%${u.u >= 1 ? " · breach" : ""}</span></td></tr>`; }).join("");
-    const br = c.lim.filter(x => (SC ? x.st : x.base).lvl === "red").length, am = c.lim.filter(x => (SC ? x.st : x.base).lvl === "amber").length;
-    $("#c-limsum").innerHTML = `<b style="color:${br ? "var(--bad)" : "var(--ink)"}">${br} breach${br === 1 ? "" : "es"}</b> · ${am} above 85%${SC ? " · after stress" : ""}`;
-    $("#c-limgrid").textContent = "Illustrative limit grid (USD mn): " + LIMITS.slice(0, 10).map(([g, v]) => `${g} ${v}`).join(" · ") + ". Above 85% = amber; 100%+ = breach.";
-  }
-
-  function renderAll(){ renderKPIs(); renderLadder(); renderBook(); renderHeadroom(); renderConc(); renderWatch(); renderStress(); }
-
-  // ---------- static: feed, method, sources ----------
-  $("#feed").innerHTML = ACTIONS.slice().sort((a, b) => b.d.localeCompare(a.d)).map(a => `<li><span class="d">${a.d}</span><span class="ar ${a.dir}">${a.dir === "up" ? "▲" : "="}</span><span><b>${esc(a.n)}</b> · ${esc(a.a)}: ${esc(a.t)}</span></li>`).join("");
-  $("#mx").innerHTML = `<table><thead><tr><th>Business ↓ / Financial →</th>${FIN.map(f => `<th>${f}</th>`).join("")}</tr></thead><tbody>${BIZ.map(bz => `<tr><td><b>${bz}</b></td>${MATRIX[bz].map(g => `<td>${gradeHTML(g)}</td>`).join("")}</tr>`).join("")}<tr><td class="muted">ND/EBITDA (standard)</td>${["≤1.5x","1.5–2x","2–3x","3–4x","4–5x",">5x"].map(t => `<td class="num muted">${t}</td>`).join("")}</tr><tr><td class="muted">ND/EBITDA (utilities)</td>${["≤2x","2–3x","3–4x","4–5x","5–6x",">6x"].map(t => `<td class="num muted">${t}</td>`).join("")}</tr></tbody></table>`;
-  $("#pdt").innerHTML = `<table><thead><tr>${GRADES.slice(0, 16).map(g => `<th>${g}</th>`).join("")}</tr></thead><tbody><tr>${GRADES.slice(0, 16).map(g => `<td class="num">${(PD[g]*100).toFixed(2)}%</td>`).join("")}</tr></tbody></table>`;
-  const seen = new Set(), items = [];
-  BORROWERS.forEach(b => b.src.forEach(s => { if (!seen.has(s.u)) { seen.add(s.u); items.push(`<li><b>${esc(b.name)}</b>: <a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`); } }));
-  items.push(`<li><b>Shriram Finance</b>: <a href="https://www.tipranks.com/news/company-announcements/moodys-lifts-shriram-finance-to-investment-grade-after-mufgs-equity-infusion" target="_blank" rel="noopener">Moody's upgrade to Baa3 (TipRanks)</a></li>`);
-  items.push(`<li><b>JSW Steel</b>: <a href="https://www.bigmint.co/insights/detail/india-jsw-steel-records-highest-ever-sales-in-q4fy26-ebitda-jumps-sharply-750685" target="_blank" rel="noopener">Net debt and Q4 FY26 (BigMint)</a></li>`);
-  items.push(`<li><b>Indonesia sovereign</b>: BBB/Negative per the Fitch actions on Telkom Indonesia and Bank Mandiri above</li>`);
-  items.push(`<li><b>India sovereign</b>: <a href="https://www.adaderana.lk/news/111467/sp-global-upgrades-india-soverign-ratings-to-bbb-from-bbb-" target="_blank" rel="noopener">S&amp;P upgrade to BBB, Aug 2025</a></li>`);
-  $("#srclist").innerHTML = items.join("");
-
-  // ---------- events ----------
-  document.querySelectorAll(".chip[data-f]").forEach(btn => btn.addEventListener("click", () => {
-    filter = btn.dataset.f; document.querySelectorAll(".chip[data-f]").forEach(b => b.setAttribute("aria-pressed", b === btn)); renderBook(); }));
-  document.querySelectorAll("th button[data-sort]").forEach(btn => btn.addEventListener("click", () => {
-    const k = btn.dataset.sort; if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = (k === "name" || k === "grade" || k === "status") ? 1 : -1; } renderBook(); }));
-  $("#book-body").addEventListener("click", e => { const tr = e.target.closest("tr.row"); if (!tr || e.target.closest("a")) return; openId = openId === tr.dataset.id ? null : tr.dataset.id; renderBook(); });
-  $("#book-body").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.row")) { e.preventDefault(); const id = e.target.dataset.id; openId = openId === id ? null : id; renderBook(); const r = document.querySelector(`tr.row[data-id="${id}"]`); if (r) r.focus(); } });
-  $("#presets").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (!b) return; const p = PRESETS[b.dataset.p]; setSliders(p); applyScenario(readSliders(), p.label); });
-  keys.forEach(k => $("#s-" + k).addEventListener("input", () => { showVals(); applyScenario(readSliders(), "Custom scenario"); }));
-  $("#clearStress").addEventListener("click", () => { setSliders(PRESETS.base); applyScenario(readSliders(), ""); });
-
-  setSliders(PRESETS.base); renderPresets(); renderAll();
-})();
+{
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const A=(b,i,t)=>`<a href="${E(b.src[i][1])}" target="_blank" rel="noopener">${E(t||b.src[i][0])}</a>`,by=id=>ISSUERS.find(b=>b.id===id);
+const RS=["Large acquisition","Split rating","Negative outlook","Bad loans up","Leverage up"];
+const rated=ISSUERS.filter(b=>own(b).length),ig=rated.filter(b=>own(b).every(g=>isIG(g[1]))),sp=ISSUERS.filter(split),ups=ACTIONS.filter(a=>/upgraded/i.test(a[3])),W=["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen","Twenty"];
+const trg=ISSUERS.filter(b=>b.trig),over=trg.filter(b=>(b.trig.ag||0)>=b.trig.lo||b.lev.v>=b.trig.lo);
+$("asof").textContent=AS_OF;$("hl").textContent=`${W[ig.length]} of ${rated.length} globally rated issuers are investment grade at every agency shown`;
+$("kf").innerHTML=[[sp.length,"split between investment grade and below: "+sp.map(b=>b.name).join(", ")],[rated.length-ig.length-sp.length,"below investment grade: "+rated.filter(b=>own(b).every(g=>!isIG(g[1]))).map(b=>b.name).join(", ")],[`${over.length} of ${trg.length}`,"at or above the agency's leverage trigger, on the figures shown"],[ups.length,"rating upgrades in 2026 in the log below"]].map(k=>`<div><b>${k[0]}</b><span>${E(k[1])}</span></div>`).join("");
+$("map").innerHTML=SCALE.map(s=>{const m={};ISSUERS.forEach(b=>b.glob.forEach(g=>{if(eq(g[1])===s)(m[b.id]=m[b.id]||[]).push(g[0]+(g[1]!==s?" "+g[1]:"")+(g[2]&&g[2]!=="Stable"?", "+g[2]:"")+(g[5]?" (parent)":""))}));return `<div class="${SCALE.indexOf(s)>5?"sub":""} ${s==="BB+"?"edge":""}"><h3>${s}</h3>${Object.entries(m).map(([i,t])=>`<button class="chip" type="button" data-go="${i}">${E(by(i).name)}<i>${E(t.join("; "))}</i></button>`).join("")}</div>`}).join("");
+$("nomap").textContent="An issuer appears more than once where agencies differ. Vedanta is placed by its parent's rating and is not counted in the totals. No global rating was found for Hindalco or Cholamandalam.";
+$("wt").innerHTML="<thead><tr><th>Issuer</th><th>Reason</th><th>Detail</th><th>Source</th></tr></thead><tbody>"+ISSUERS.flatMap(b=>facts(b).map(f=>[b,f])).sort((x,y)=>RS.indexOf(x[1][0])-RS.indexOf(y[1][0])).map(([b,f])=>`<tr><td><b>${E(b.name)}</b></td><td>${f[0]}</td><td>${E(f[1])}</td><td>${A(b,f[2])}</td></tr>`).join("")+"</tbody>";
+const F=[["All",()=>1],["India",b=>b.country==="India"],["APAC outside India",b=>b.country!=="India"],["Companies",b=>b.type==="corp"],["Lenders",b=>b.type==="fi"],["Points to watch",b=>facts(b).length]];let f=0,open=null;
+const chg=(o,u)=>o.prev==null?"":`<small>${o.v>o.prev?'<span class="up">Up</span>':'<span class="dn">Down</span>'} from ${o.prev}${u} in ${o.vs==="prior period"?"the prior period":o.vs}</small>`;
+const metric=b=>b.lev?`${b.lev.v}x net debt/EBITDA, ${b.lev.at}${chg(b.lev,"x")}`:b.npa?`${b.npa.v}% ${b.npa.label.replace(/^G/,"g")}, ${b.npa.at}${chg(b.npa,"%")}`:"Not available";
+const nf=n=>n.toLocaleString("en-IN").replace("-","\u2212");
+const hist=b=>b.hist?`<h3>Three-year financials, ₹ crore</h3><div class="scroll"><table class="ht"><thead><tr><th>Year to March</th><th class=r>FY24</th><th class=r>FY25</th><th class=r>FY26</th></tr></thead><tbody>${b.hist.rows.map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td class=r>${nf(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p><small>${A(b,b.hist.s,"Screener")}, consolidated.${b.hist.note?" "+E(b.hist.note):""}</small></p>`:"";
+function det(b){return `<tr class="det"><td colspan="4"><p>${E(b.pf)}${b.own?` ${A(b,b.own[1],b.own[0])}.`:""}</p><div class="dg"><div><h3>Latest reported figures</h3><table><tbody>${b.m.map(m=>`<tr><td>${E(m[0])}</td><td><b>${E(m[1])}</b></td><td>${A(b,m[3],m[2])}</td></tr>`).join("")}</tbody></table>${b.lev?`<p><small>Leverage basis: ${E(b.lev.basis)}.</small></p>`:""}${hist(b)}</div><div>${b.ev?`<h3>Acquisition</h3><p>${E(b.ev[0])}. ${A(b,b.ev[1],"Source")}</p>`:""}<h3>Cash and debt</h3><p>${b.liq?`${E(b.liq[0])}. ${A(b,b.liq[1],"Source")}`:"Not found in the sources used."}</p>${b.trig?`<h3>${b.trig.agency} downgrade trigger</h3><p>${E(b.trig.txt)}. ${A(b,b.trig.s,"Source")}</p>`:""}${b.trigT?`<h3>What could lead ${b.trigT.agency} to downgrade</h3><p>${E(b.trigT.txt)}. ${A(b,b.trigT.s,"Source")}</p>`:""}${b.notes.length?`<h3>Worth knowing</h3>`:""}<ul>${b.notes.map(n=>`<li>${E(n[0])}. ${A(b,n[1],"Source")}</li>`).join("")}</ul><h3>Sources</h3><ul>${b.src.map((s,i)=>`<li>${A(b,i)}</li>`).join("")}</ul></div></div></td></tr>`}
+function book(){$("fl").innerHTML=F.map((x,i)=>`<button class="btn" type="button" data-f="${i}" aria-pressed="${i===f}">${x[0]}</button>`).join("");
+$("bk").innerHTML="<thead><tr><th>Issuer</th><th>Indian agency rating</th><th>Global rating</th><th>Latest leverage or bad loans</th></tr></thead><tbody>"+ISSUERS.filter(F[f][1]).map(b=>`<tr id="i-${b.id}"><td><button class="nm" type="button" data-o="${b.id}" aria-expanded="${open===b.id}">${E(b.name)}</button><small>${E(b.sector)}, ${b.country}</small></td><td>${b.dom?`${b.dom[0]} ${b.dom[1]}<small>${[b.dom[2],b.dom[3]].filter(Boolean).join(", ")}</small>`:'<span class="mut">Not applicable</span>'}</td><td>${b.glob.map(g=>`<div>${g[0]} ${g[1]}${g[2]?" / "+g[2]:""}${g[5]?` <small>${E(g[5])}</small>`:""}</div>`).join("")||'<span class="mut">None found</span>'}</td><td>${metric(b)}</td></tr>`+(open===b.id?det(b):"")).join("")+"</tbody>"}
+book();
+const go=id=>{f=0;open=id;book();$("i-"+id).scrollIntoView({block:"start"});$("i-"+id).querySelector("button").focus({preventScroll:true})};
+document.addEventListener("click",e=>{const t=e.target.closest("[data-go],[data-f],[data-o]");if(!t)return;if(t.dataset.go)go(t.dataset.go);else if(t.dataset.f){f=+t.dataset.f;open=null;book()}else{open=open===t.dataset.o?null:t.dataset.o;const k=t.dataset.o;book();document.querySelector(`[data-o="${k}"]`).focus()}});
+const mx=5,pc=v=>v/mx*100;
+$("lv").innerHTML=trg.slice().sort((a,b)=>b.lev.v/b.trig.lo-a.lev.v/a.trig.lo).map(b=>{const t=b.trig;return `<div class="lv"><b>${E(b.name)}</b><div class="bar" role="img" aria-label="${E(b.name)}: company ${b.lev.v}x, trigger ${t.lo}x"><i style="width:${pc(b.lev.v)}%"></i><u style="left:${pc(t.lo)}%;width:${pc(t.hi-t.lo)}%"></u>${t.ag!=null?`<s style="left:${pc(t.ag)}%"></s>`:""}</div><span>${b.lev.v}x, trigger ${t.lo.toFixed(1)}${t.hi>t.lo?"–"+t.hi.toFixed(1):""}x<br><small>${t.agency}: ${t.agTxt}${t.at?" in "+t.at:""}. ${A(b,t.s,"Trigger source")}</small></span></div>`}).join("");
+$("ln").innerHTML="<thead><tr><th>Lender</th><th class=r>Bad-loan ratio</th><th class=r>A year earlier</th><th class=r>Capital adequacy</th><th class=r>Regulatory minimum</th><th class=r>Return on assets</th></tr></thead><tbody>"+ISSUERS.filter(b=>b.npa).map(b=>`<tr><td><b>${E(b.name)}</b><small>${E(b.sector)}</small></td><td class=r>${A(b,b.npa.s,b.npa.v+"%")}<small>${b.npa.label}, ${b.npa.at}</small></td><td class=r>${b.npa.prev}%${b.npa.vs==="prior period"?"<small>prior period</small>":""}</td><td class=r>${A(b,b.cap.s,b.cap.v+"%")}<small>${b.cap.at}</small></td><td class=r>${b.cap.min?b.cap.min+"%":"Not shown"}</td><td class=r>${b.roa?`${A(b,b.roa.s,b.roa.v+"%")}<small>${b.roa.at}</small>`:"Not shown"}</td></tr>`).join("")+"</tbody>";
+$("acs").textContent=`${ACTIONS.length} actions, newest first: ${ups.length} upgrades, ${ACTIONS.filter(a=>a[4]==="up").length-ups.length} improved outlooks, no downgrades. The log covers the sources used here and may not include every action.`;
+const D=d=>{const[y,m,x]=d.split("-");return +x+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]};
+$("ac").innerHTML="<thead><tr><th>Date</th><th>Issuer</th><th>Agency</th><th>Action</th></tr></thead><tbody>"+ACTIONS.map(a=>`<tr><td style="white-space:nowrap">${D(a[0])}</td><td><b>${E(by(a[1]).name)}</b></td><td>${a[2]}</td><td>${a[4]==="up"?'<b class="dn">'+E(a[3])+"</b>":E(a[3])} ${A(by(a[1]),a[5],"Source")}</td></tr>`).join("")+"</tbody>";
+$("sov").innerHTML=SOVEREIGNS.map(s=>`${s[0]}: ${s[1].map(r=>`${r[0]} ${r[1]} / ${r[2]}`).join(", ")} (<a href="${s[2]}" target="_blank" rel="noopener">source</a>).`).join("<br>");
+$("csv").addEventListener("click",async()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',r=[["Issuer","Item","Value","Period or basis","Source","URL"]];ISSUERS.forEach(b=>{if(b.dom)r.push([b.name,b.dom[0]+" rating",b.dom[1]+(b.dom[2]?" / "+b.dom[2]:""),b.dom[3],"",""]);b.glob.forEach(g=>r.push([b.name,g[0]+" rating"+(g[5]?" ("+g[5]+")":""),g[1]+(g[2]?" / "+g[2]:""),g[3],...b.src[g[4]]]));b.m.forEach(m=>r.push([b.name,m[0],m[1],m[2],...b.src[m[3]]]));if(b.liq)r.push([b.name,"Cash and debt",b.liq[0],"",...b.src[b.liq[1]]]);if(b.hist)b.hist.rows.forEach(h=>["FY24","FY25","FY26"].forEach((y,i)=>r.push([b.name,h[0]+" (Rs crore)",h[i+1],y,...b.src[b.hist.s]])));if(b.trigT)r.push([b.name,b.trigT.agency+" downgrade factors",b.trigT.txt,"",...b.src[b.trigT.s]]);if(b.trig)r.push([b.name,b.trig.agency+" downgrade trigger",b.trig.txt,"",...b.src[b.trig.s]])});try{await navigator.clipboard.writeText(r.map(x=>x.map(q).join(",")).join("\n"));$("csv").textContent="Copied. Paste into Excel"}catch{$("csv").textContent="Copy was blocked by the browser"}});
+}
 </script>
-
-
 </body>
 </html>
